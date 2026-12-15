@@ -1,20 +1,30 @@
-package domain
+package portfolio
 
 import (
+	"context"
+	"errors"
 	"time"
 
+	"github.com/ImSoHappi/fintu-app/api/internal/stock"
 	"github.com/shopspring/decimal"
 )
 
 const (
-	// MoneyScale defines decimal precision for currency amounts.
-	MoneyScale int32 = 2
-	// ShareScale defines decimal precision for fractional share quantities.
-	ShareScale int32 = 6
-	// PriceScale defines decimal precision for stock prices.
-	PriceScale int32 = 6
-	// WeightScale defines decimal precision for target allocation weights.
+	MoneyScale  int32 = 2
+	ShareScale  int32 = 6
 	WeightScale int32 = 4
+)
+
+var (
+	ErrInvalidShares        = errors.New("stock shares cannot be negative")
+	ErrInvalidWeights       = errors.New("target weights must be non-negative and sum to 1.0")
+	ErrInvalidWallet        = errors.New("wallet balance cannot be negative")
+	ErrInvalidFrequency     = errors.New("frequency must be weekly, biweekly, or monthly")
+	ErrInvalidCycles        = errors.New("remaining cycles must be at least 1")
+	ErrInsufficientWallet   = errors.New("wallet balance is insufficient for smart rebalance")
+	ErrEmptyPortfolio       = errors.New("portfolio must have at least one allocation")
+	ErrNotFound             = errors.New("portfolio not found")
+	ErrInvalidRebalanceMode = errors.New("rebalance mode must be full or smart")
 )
 
 // Frequency defines how often Smart Rebalance deploys wallet cash within a month.
@@ -42,7 +52,7 @@ const (
 
 // Allocation links a Stock to its current share holding and target portfolio weight.
 type Allocation struct {
-	Stock        Stock           `json:"stock"`
+	Stock        stock.Stock     `json:"stock"`
 	Shares       decimal.Decimal `json:"shares"`
 	TargetWeight decimal.Decimal `json:"targetWeight"`
 }
@@ -83,6 +93,34 @@ type Portfolio struct {
 	SmartConfig   SmartConfig     `json:"smartConfig"`
 }
 
+// Summary aggregates portfolio state, metrics, and live rebalance previews.
+type Summary struct {
+	Portfolio      *Portfolio                 `json:"portfolio"`
+	TotalValue     decimal.Decimal            `json:"totalValue"`
+	CurrentWeights map[string]decimal.Decimal `json:"currentWeights"`
+	MaxDrift       decimal.Decimal            `json:"maxDrift"`
+	FullPreview    []Order                    `json:"fullPreview"`
+	SmartPreview   []Order                    `json:"smartPreview"`
+}
+
+// AllocationInput defines a stock target allocation and current shares submitted by the user.
+type AllocationInput struct {
+	Symbol       string
+	Shares       decimal.Decimal
+	TargetWeight decimal.Decimal
+}
+
+// Repository defines persistence operations for portfolio resources.
+type Repository interface {
+	GetByID(ctx context.Context, id int64) (*Portfolio, error)
+	UpdateWalletBalance(ctx context.Context, id int64, walletBalance decimal.Decimal) error
+	ReplaceAllocations(ctx context.Context, portfolioID int64, allocations []Allocation) error
+	UpdateSmartConfig(ctx context.Context, portfolioID int64, frequency Frequency) error
+	SaveRebalanceState(ctx context.Context, portfolio *Portfolio, logEntry ActivityLog) error
+	ListActivityLogs(ctx context.Context, portfolioID int64, limit int) ([]ActivityLog, error)
+	AddActivityLog(ctx context.Context, logEntry ActivityLog) error
+}
+
 // TotalValue returns the sum of market values across all stock positions.
 func (p *Portfolio) TotalValue() decimal.Decimal {
 	total := decimal.Zero
@@ -107,7 +145,7 @@ func (p *Portfolio) Validate() error {
 	weightSum := decimal.Zero
 	for _, alloc := range p.Allocations {
 		if !alloc.Stock.Price.GreaterThan(decimal.Zero) {
-			return ErrInvalidPrice
+			return stock.ErrInvalidPrice
 		}
 		if alloc.Shares.IsNegative() {
 			return ErrInvalidShares
@@ -118,7 +156,6 @@ func (p *Portfolio) Validate() error {
 		weightSum = weightSum.Add(alloc.TargetWeight)
 	}
 
-	// Allow negligible rounding dust (0.0001) while requiring weights to sum to 1.0 (100%).
 	if weightSum.Sub(decimal.NewFromInt(1)).Abs().GreaterThan(decimal.NewFromFloat(0.0001)) {
 		return ErrInvalidWeights
 	}
@@ -126,7 +163,6 @@ func (p *Portfolio) Validate() error {
 }
 
 // CurrentWeights returns each stock's actual weight in the portfolio.
-// When TotalValue is zero, every stock has weight 0.
 func (p *Portfolio) CurrentWeights() map[string]decimal.Decimal {
 	weights := make(map[string]decimal.Decimal, len(p.Allocations))
 	total := p.TotalValue()

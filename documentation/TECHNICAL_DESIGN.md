@@ -9,14 +9,14 @@
 
 ```text
 fintu-app/
-├── api/                         # Backend en Go (Hexagonal + DDD)
+├── api/                         # Backend en Go (Gin + PostgreSQL)
 │   ├── cmd/server/              # Entrypoint HTTP
+│   ├── migrations/              # Scripts SQL iniciales (schema + seed)
 │   ├── internal/
-│   │   ├── config/              # Configuración e inicialización
-│   │   ├── domain/              # Entidades, errores e interfaces de repositorio
-│   │   ├── service/             # Reglas de negocio y casos de uso
-│   │   ├── repository/postgres/ # Queries SQL y persistencia PostgreSQL
-│   │   └── http/                # Capa HTTP con Gin y DTOs
+│   │   ├── config/              # Configuración y conexión DB
+│   │   ├── stock/               # Feature Stock: modelo, servicio, postgres, handler, tests
+│   │   ├── portfolio/           # Feature Portfolio: modelo, rebalanceo, servicio, postgres, handler, tests
+│   │   └── server/              # Router Gin, CORS y /health
 │   ├── .golangci.yml            # Reglas de estilo, complejidad, código muerto y nilness
 │   └── Dockerfile
 ├── web/                         # Frontend en React + TypeScript + Tremor

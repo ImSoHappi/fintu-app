@@ -1,9 +1,8 @@
-package service
+package portfolio
 
 import (
 	"fmt"
 
-	"github.com/ImSoHappi/fintu-app/api/internal/domain"
 	"github.com/shopspring/decimal"
 )
 
@@ -11,21 +10,21 @@ var minOrderThreshold = decimal.NewFromFloat(0.01)
 
 // CalculateRebalance computes BUY, SELL, and HOLD orders to align every holding
 // with its target allocation weight.
-func CalculateRebalance(p *domain.Portfolio) ([]domain.Order, error) {
+func CalculateRebalance(p *Portfolio) ([]Order, error) {
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
 
 	totalValue := p.TotalValue()
-	orders := make([]domain.Order, 0, len(p.Allocations))
+	orders := make([]Order, 0, len(p.Allocations))
 
 	if totalValue.IsZero() {
 		for _, alloc := range p.Allocations {
-			orders = append(orders, domain.Order{
+			orders = append(orders, Order{
 				Symbol: alloc.Stock.Symbol,
-				Action: domain.ActionHold,
-				Amount: decimal.Zero.Round(domain.MoneyScale),
-				Shares: decimal.Zero.Round(domain.ShareScale),
+				Action: ActionHold,
+				Amount: decimal.Zero.Round(MoneyScale),
+				Shares: decimal.Zero.Round(ShareScale),
 			})
 		}
 		return orders, nil
@@ -37,25 +36,25 @@ func CalculateRebalance(p *domain.Portfolio) ([]domain.Order, error) {
 		absDelta := delta.Abs()
 
 		if absDelta.LessThan(minOrderThreshold) {
-			orders = append(orders, domain.Order{
+			orders = append(orders, Order{
 				Symbol: alloc.Stock.Symbol,
-				Action: domain.ActionHold,
-				Amount: decimal.Zero.Round(domain.MoneyScale),
-				Shares: decimal.Zero.Round(domain.ShareScale),
+				Action: ActionHold,
+				Amount: decimal.Zero.Round(MoneyScale),
+				Shares: decimal.Zero.Round(ShareScale),
 			})
 			continue
 		}
 
-		action := domain.ActionBuy
+		action := ActionBuy
 		if delta.IsNegative() {
-			action = domain.ActionSell
+			action = ActionSell
 		}
 
-		orders = append(orders, domain.Order{
+		orders = append(orders, Order{
 			Symbol: alloc.Stock.Symbol,
 			Action: action,
-			Amount: absDelta.Round(domain.MoneyScale),
-			Shares: absDelta.Div(alloc.Stock.Price).Round(domain.ShareScale),
+			Amount: absDelta.Round(MoneyScale),
+			Shares: absDelta.Div(alloc.Stock.Price).Round(ShareScale),
 		})
 	}
 
@@ -65,20 +64,20 @@ func CalculateRebalance(p *domain.Portfolio) ([]domain.Order, error) {
 // CalculateSmartRebalance computes buy-only orders for a single recurring cycle.
 // It splits wallet cash across remaining cycles in the month and routes 100% of
 // the cycle budget to underweight stocks first, guaranteeing zero SELL orders.
-func CalculateSmartRebalance(p *domain.Portfolio, remainingCycles int) ([]domain.Order, decimal.Decimal, error) {
+func CalculateSmartRebalance(p *Portfolio, remainingCycles int) ([]Order, decimal.Decimal, error) {
 	if err := p.Validate(); err != nil {
 		return nil, decimal.Zero, err
 	}
 	if remainingCycles < 1 {
-		return nil, decimal.Zero, domain.ErrInvalidCycles
+		return nil, decimal.Zero, ErrInvalidCycles
 	}
 	if !p.WalletBalance.GreaterThan(decimal.Zero) {
-		return nil, decimal.Zero, domain.ErrInsufficientWallet
+		return nil, decimal.Zero, ErrInsufficientWallet
 	}
 
-	cycleCash := p.WalletBalance.Div(decimal.NewFromInt(int64(remainingCycles))).Round(domain.MoneyScale)
+	cycleCash := p.WalletBalance.Div(decimal.NewFromInt(int64(remainingCycles))).Round(MoneyScale)
 	if !cycleCash.GreaterThan(decimal.Zero) {
-		return nil, decimal.Zero, domain.ErrInsufficientWallet
+		return nil, decimal.Zero, ErrInsufficientWallet
 	}
 
 	postTotal := p.TotalValue().Add(cycleCash)
@@ -95,17 +94,17 @@ func CalculateSmartRebalance(p *domain.Portfolio, remainingCycles int) ([]domain
 	}
 
 	orders := buildSmartOrders(p.Allocations, deficits, totalDeficit, cycleCash)
-	newWallet := p.WalletBalance.Sub(cycleCash).Round(domain.MoneyScale)
+	newWallet := p.WalletBalance.Sub(cycleCash).Round(MoneyScale)
 	return orders, newWallet, nil
 }
 
 func buildSmartOrders(
-	allocations []domain.Allocation,
+	allocations []Allocation,
 	deficits []decimal.Decimal,
 	totalDeficit decimal.Decimal,
 	cycleCash decimal.Decimal,
-) []domain.Order {
-	orders := make([]domain.Order, len(allocations))
+) []Order {
+	orders := make([]Order, len(allocations))
 	allocatedSum := decimal.Zero
 	largestIdx := 0
 
@@ -115,20 +114,20 @@ func buildSmartOrders(
 			ratio = deficits[i].Div(totalDeficit)
 		}
 
-		amount := cycleCash.Mul(ratio).Round(domain.MoneyScale)
+		amount := cycleCash.Mul(ratio).Round(MoneyScale)
 		allocatedSum = allocatedSum.Add(amount)
 		if amount.GreaterThan(orders[largestIdx].Amount) {
 			largestIdx = i
 		}
 
-		action := domain.ActionHold
-		shares := decimal.Zero.Round(domain.ShareScale)
+		action := ActionHold
+		shares := decimal.Zero.Round(ShareScale)
 		if amount.GreaterThan(decimal.Zero) {
-			action = domain.ActionBuy
-			shares = amount.Div(alloc.Stock.Price).Round(domain.ShareScale)
+			action = ActionBuy
+			shares = amount.Div(alloc.Stock.Price).Round(ShareScale)
 		}
 
-		orders[i] = domain.Order{
+		orders[i] = Order{
 			Symbol: alloc.Stock.Symbol,
 			Action: action,
 			Amount: amount,
@@ -139,10 +138,10 @@ func buildSmartOrders(
 	// Absorb any 1-cent rounding residual into the largest buy order so total deployed == cycleCash.
 	residual := cycleCash.Sub(allocatedSum)
 	if !residual.IsZero() {
-		orders[largestIdx].Amount = orders[largestIdx].Amount.Add(residual).Round(domain.MoneyScale)
+		orders[largestIdx].Amount = orders[largestIdx].Amount.Add(residual).Round(MoneyScale)
 		if orders[largestIdx].Amount.GreaterThan(decimal.Zero) {
-			orders[largestIdx].Action = domain.ActionBuy
-			orders[largestIdx].Shares = orders[largestIdx].Amount.Div(allocations[largestIdx].Stock.Price).Round(domain.ShareScale)
+			orders[largestIdx].Action = ActionBuy
+			orders[largestIdx].Shares = orders[largestIdx].Amount.Div(allocations[largestIdx].Stock.Price).Round(ShareScale)
 		}
 	}
 
@@ -150,8 +149,8 @@ func buildSmartOrders(
 }
 
 // ApplyOrders mutates portfolio share holdings according to executed BUY/SELL orders.
-func ApplyOrders(p *domain.Portfolio, orders []domain.Order) error {
-	orderMap := make(map[string]domain.Order, len(orders))
+func ApplyOrders(p *Portfolio, orders []Order) error {
+	orderMap := make(map[string]Order, len(orders))
 	for _, o := range orders {
 		orderMap[o.Symbol] = o
 	}
@@ -159,21 +158,20 @@ func ApplyOrders(p *domain.Portfolio, orders []domain.Order) error {
 	for i := range p.Allocations {
 		alloc := &p.Allocations[i]
 		order, ok := orderMap[alloc.Stock.Symbol]
-		if !ok || order.Action == domain.ActionHold {
+		if !ok || order.Action == ActionHold {
 			continue
 		}
 
 		switch order.Action {
-		case domain.ActionBuy:
-			alloc.Shares = alloc.Shares.Add(order.Shares).Round(domain.ShareScale)
-		case domain.ActionSell:
-			next := alloc.Shares.Sub(order.Shares).Round(domain.ShareScale)
+		case ActionBuy:
+			alloc.Shares = alloc.Shares.Add(order.Shares).Round(ShareScale)
+		case ActionSell:
+			next := alloc.Shares.Sub(order.Shares).Round(ShareScale)
 			if next.IsNegative() {
-				// Clamp negligible rounding dust to zero, reject genuine oversells.
 				if next.Abs().LessThanOrEqual(decimal.NewFromFloat(0.000002)) {
 					next = decimal.Zero
 				} else {
-					return fmt.Errorf("%w: cannot sell %s shares of %s", domain.ErrInvalidShares, order.Shares, alloc.Stock.Symbol)
+					return fmt.Errorf("%w: cannot sell %s shares of %s", ErrInvalidShares, order.Shares, alloc.Stock.Symbol)
 				}
 			}
 			alloc.Shares = next

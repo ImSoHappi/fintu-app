@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/ImSoHappi/fintu-app/api/internal/config"
-	httpapi "github.com/ImSoHappi/fintu-app/api/internal/http"
-	"github.com/ImSoHappi/fintu-app/api/internal/repository/postgres"
-	"github.com/ImSoHappi/fintu-app/api/internal/service"
+	"github.com/ImSoHappi/fintu-app/api/internal/portfolio"
+	"github.com/ImSoHappi/fintu-app/api/internal/server"
+	"github.com/ImSoHappi/fintu-app/api/internal/stock"
 )
 
 func main() {
@@ -21,19 +21,24 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL)
+	pool, err := config.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		log.Fatalf("failed to connect to postgres: %v", err)
 	}
 	defer pool.Close()
 
-	stockRepo := postgres.NewStockRepo(pool)
-	portfolioRepo := postgres.NewPortfolioRepo(pool)
+	stockRepo := stock.NewPostgresRepo(pool)
+	portfolioRepo := portfolio.NewPostgresRepo(pool)
 
-	stockSvc := service.NewStockService(stockRepo)
-	portfolioSvc := service.NewPortfolioService(portfolioRepo, stockRepo)
+	stockSvc := stock.NewService(stockRepo)
+	portfolioSvc := portfolio.NewService(portfolioRepo, stockRepo)
 
-	router := httpapi.NewRouter(stockSvc, portfolioSvc, cfg.CORSOrigin)
+	router := server.NewRouter(
+		stock.NewHandler(stockSvc),
+		portfolio.NewHandler(portfolioSvc),
+		cfg.CORSOrigin,
+	)
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           router,

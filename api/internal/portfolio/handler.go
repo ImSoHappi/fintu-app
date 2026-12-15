@@ -1,34 +1,65 @@
-package httpapi
+package portfolio
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
-	"github.com/ImSoHappi/fintu-app/api/internal/domain"
-	"github.com/ImSoHappi/fintu-app/api/internal/service"
+	"github.com/ImSoHappi/fintu-app/api/internal/stock"
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 )
 
 const defaultRemainingCycles = 4
 
-// PortfolioHandler exposes REST endpoints for portfolio resources.
-type PortfolioHandler struct {
-	svc *service.PortfolioService
+type updatePortfolioRequest struct {
+	WalletBalance string `json:"walletBalance" binding:"required"`
 }
 
-// NewPortfolioHandler constructs a PortfolioHandler.
-func NewPortfolioHandler(svc *service.PortfolioService) *PortfolioHandler {
-	return &PortfolioHandler{svc: svc}
+type allocationItemRequest struct {
+	Symbol       string `json:"symbol" binding:"required"`
+	Shares       string `json:"shares" binding:"required"`
+	TargetWeight string `json:"targetWeight" binding:"required"`
 }
 
-// Get handles GET /api/portfolios/:id.
-func (h *PortfolioHandler) Get(c *gin.Context) {
+type setAllocationsRequest struct {
+	Allocations []allocationItemRequest `json:"allocations" binding:"required"`
+}
+
+type updateSmartConfigRequest struct {
+	Frequency string `json:"frequency" binding:"required"`
+}
+
+type executeRebalanceRequest struct {
+	Mode            string `json:"mode" binding:"required"`
+	RemainingCycles int    `json:"remainingCycles"`
+}
+
+// Handler exposes HTTP endpoints for portfolio resources.
+type Handler struct {
+	svc *Service
+}
+
+// NewHandler constructs a portfolio Handler.
+func NewHandler(svc *Service) *Handler {
+	return &Handler{svc: svc}
+}
+
+// RegisterRoutes mounts portfolio routes under the provided router group.
+func (h *Handler) RegisterRoutes(rg *gin.RouterGroup) {
+	rg.GET("/portfolios/:id", h.get)
+	rg.PATCH("/portfolios/:id", h.update)
+	rg.PUT("/portfolios/:id/allocations", h.setAllocations)
+	rg.PUT("/portfolios/:id/smart-config", h.updateSmartConfig)
+	rg.POST("/portfolios/:id/rebalances", h.executeRebalance)
+	rg.GET("/portfolios/:id/activity-logs", h.listActivityLogs)
+}
+
+func (h *Handler) get(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
 		return
 	}
-
 	cycles := parsePositiveIntQuery(c, "remainingCycles", defaultRemainingCycles)
 	summary, err := h.svc.GetSummary(c.Request.Context(), id, cycles)
 	if err != nil {
@@ -38,30 +69,25 @@ func (h *PortfolioHandler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, summary)
 }
 
-// Update handles PATCH /api/portfolios/:id.
-func (h *PortfolioHandler) Update(c *gin.Context) {
+func (h *Handler) update(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
 		return
 	}
-
-	var req UpdatePortfolioRequest
+	var req updatePortfolioRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "walletBalance is required"})
 		return
 	}
-
 	balance, err := decimal.NewFromString(req.WalletBalance)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid decimal walletBalance"})
 		return
 	}
-
 	if _, err := h.svc.UpdateWalletBalance(c.Request.Context(), id, balance); err != nil {
 		respondError(c, err)
 		return
 	}
-
 	summary, err := h.svc.GetSummary(c.Request.Context(), id, defaultRemainingCycles)
 	if err != nil {
 		respondError(c, err)
@@ -70,20 +96,18 @@ func (h *PortfolioHandler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, summary)
 }
 
-// SetAllocations handles PUT /api/portfolios/:id/allocations.
-func (h *PortfolioHandler) SetAllocations(c *gin.Context) {
+func (h *Handler) setAllocations(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
 		return
 	}
-
-	var req SetAllocationsRequest
+	var req setAllocationsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "allocations payload is invalid"})
 		return
 	}
 
-	inputs := make([]service.AllocationInput, 0, len(req.Allocations))
+	inputs := make([]AllocationInput, 0, len(req.Allocations))
 	for _, item := range req.Allocations {
 		shares, err := decimal.NewFromString(item.Shares)
 		if err != nil {
@@ -95,7 +119,7 @@ func (h *PortfolioHandler) SetAllocations(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid decimal targetWeight for " + item.Symbol})
 			return
 		}
-		inputs = append(inputs, service.AllocationInput{
+		inputs = append(inputs, AllocationInput{
 			Symbol:       item.Symbol,
 			Shares:       shares,
 			TargetWeight: weight,
@@ -106,7 +130,6 @@ func (h *PortfolioHandler) SetAllocations(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-
 	summary, err := h.svc.GetSummary(c.Request.Context(), id, defaultRemainingCycles)
 	if err != nil {
 		respondError(c, err)
@@ -115,24 +138,20 @@ func (h *PortfolioHandler) SetAllocations(c *gin.Context) {
 	c.JSON(http.StatusOK, summary)
 }
 
-// UpdateSmartConfig handles PUT /api/portfolios/:id/smart-config.
-func (h *PortfolioHandler) UpdateSmartConfig(c *gin.Context) {
+func (h *Handler) updateSmartConfig(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
 		return
 	}
-
-	var req UpdateSmartConfigRequest
+	var req updateSmartConfigRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "frequency is required"})
 		return
 	}
-
-	if err := h.svc.UpdateSmartConfig(c.Request.Context(), id, domain.Frequency(req.Frequency)); err != nil {
+	if err := h.svc.UpdateSmartConfig(c.Request.Context(), id, Frequency(req.Frequency)); err != nil {
 		respondError(c, err)
 		return
 	}
-
 	summary, err := h.svc.GetSummary(c.Request.Context(), id, defaultRemainingCycles)
 	if err != nil {
 		respondError(c, err)
@@ -141,14 +160,12 @@ func (h *PortfolioHandler) UpdateSmartConfig(c *gin.Context) {
 	c.JSON(http.StatusOK, summary)
 }
 
-// ExecuteRebalance handles POST /api/portfolios/:id/rebalances.
-func (h *PortfolioHandler) ExecuteRebalance(c *gin.Context) {
+func (h *Handler) executeRebalance(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
 		return
 	}
-
-	var req ExecuteRebalanceRequest
+	var req executeRebalanceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "mode is required"})
 		return
@@ -158,32 +175,24 @@ func (h *PortfolioHandler) ExecuteRebalance(c *gin.Context) {
 	if cycles <= 0 {
 		cycles = defaultRemainingCycles
 	}
-
 	_, orders, err := h.svc.ExecuteRebalance(c.Request.Context(), id, req.Mode, cycles)
 	if err != nil {
 		respondError(c, err)
 		return
 	}
-
 	summary, err := h.svc.GetSummary(c.Request.Context(), id, cycles)
 	if err != nil {
 		respondError(c, err)
 		return
 	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"orders":    orders,
-		"portfolio": summary,
-	})
+	c.JSON(http.StatusOK, gin.H{"orders": orders, "portfolio": summary})
 }
 
-// ListActivityLogs handles GET /api/portfolios/:id/activity-logs.
-func (h *PortfolioHandler) ListActivityLogs(c *gin.Context) {
+func (h *Handler) listActivityLogs(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
 		return
 	}
-
 	limit := parsePositiveIntQuery(c, "limit", 20)
 	logs, err := h.svc.ListActivityLogs(c.Request.Context(), id, limit)
 	if err != nil {
@@ -191,6 +200,26 @@ func (h *PortfolioHandler) ListActivityLogs(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"logs": logs})
+}
+
+func respondError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, stock.ErrNotFound),
+		errors.Is(err, ErrNotFound):
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+	case errors.Is(err, stock.ErrInvalidPrice),
+		errors.Is(err, ErrInvalidShares),
+		errors.Is(err, ErrInvalidWeights),
+		errors.Is(err, ErrInvalidWallet),
+		errors.Is(err, ErrInvalidFrequency),
+		errors.Is(err, ErrInvalidCycles),
+		errors.Is(err, ErrInsufficientWallet),
+		errors.Is(err, ErrEmptyPortfolio),
+		errors.Is(err, ErrInvalidRebalanceMode):
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	default:
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+	}
 }
 
 func parseIDParam(c *gin.Context) (int64, bool) {

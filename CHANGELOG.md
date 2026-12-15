@@ -4,6 +4,11 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.5.1] - 2026-12-15 — [REFACTOR]
+
+### Changed
+- Reorganizado `api/` por **Package by Feature** (`internal/stock/`, `internal/portfolio/`, `internal/server/`, `internal/config/`, `migrations/`) para simplificar navegación y lectura.
+
 ## [0.5.0] - 2026-12-15 — [TASK-04]
 
 ### Added
