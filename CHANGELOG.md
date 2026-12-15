@@ -4,6 +4,12 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.6.0] - 2026-12-15 — [TASK-05]
+
+### Added
+- `api/Dockerfile` (multi-stage Go) y `web/Dockerfile` + `web/nginx.conf` (multi-stage Vite + Nginx proxy `/api`).
+- `docker-compose.yml` y `.env.example` orquestando `postgres` (con `/docker-entrypoint-initdb.d/` y `healthcheck`), `api` y `web`.
+
 ## [0.5.1] - 2026-12-15 — [REFACTOR]
 
 ### Changed
