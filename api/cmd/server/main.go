@@ -1,3 +1,4 @@
+// Package main starts the Fintu HTTP server.
 package main
 
 import (

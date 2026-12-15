@@ -1,3 +1,4 @@
+// Package httpapi exposes Fintu's REST endpoints using Gin.
 package httpapi
 
 import (

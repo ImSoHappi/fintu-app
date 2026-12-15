@@ -1,3 +1,4 @@
+// Package config loads runtime environment settings and PostgreSQL connections.
 package config
 
 import "os"
