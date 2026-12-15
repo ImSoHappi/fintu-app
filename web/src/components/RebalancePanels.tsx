@@ -1,17 +1,25 @@
-import { ArrowRightLeft, Zap } from "lucide-react";
+import { ArrowRightLeft, Play, Zap } from "lucide-react";
 import type { Frequency, Order } from "../api/client";
 import { formatMoney } from "../lib/cycles";
 
 interface RebalancePanelsProps {
+  smartEnabled: boolean;
   frequency: Frequency;
   remainingCycles: number;
   walletBalance: string;
   fullPreview: Order[];
   smartPreview: Order[];
   busy: boolean;
+  onToggleSmart: (enabled: boolean) => Promise<void>;
   onFrequencyChange: (freq: Frequency) => Promise<void>;
   onExecute: (mode: "full" | "smart") => Promise<void>;
 }
+
+const FREQ_LABEL: Record<Frequency, string> = {
+  weekly: "Semanal",
+  biweekly: "Quincenal",
+  monthly: "Mensual",
+};
 
 const badgeStyle = (action: Order["action"]) => {
   if (action === "BUY")
@@ -26,7 +34,7 @@ function OrderList({
 }: { orders: Order[]; emptyText: string }) {
   if (orders.length === 0) {
     return (
-      <p className="py-5 text-sm text-slate-400 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 my-4">
+      <p className="py-5 px-3 text-sm text-slate-400 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 my-4">
         {emptyText}
       </p>
     );
@@ -61,12 +69,14 @@ function OrderList({
 }
 
 export function RebalancePanels({
+  smartEnabled,
   frequency,
   remainingCycles,
   walletBalance,
   fullPreview,
   smartPreview,
   busy,
+  onToggleSmart,
   onFrequencyChange,
   onExecute,
 }: RebalancePanelsProps) {
@@ -89,7 +99,7 @@ export function RebalancePanels({
           </p>
           <OrderList
             orders={fullPreview}
-            emptyText="Guarda tus asignaciones arriba para calcular las órdenes."
+            emptyText="Configura tus asignaciones en la pestaña correspondiente."
           />
         </div>
         <button
@@ -102,24 +112,69 @@ export function RebalancePanels({
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-emerald-200 shadow-xs p-6 flex flex-col justify-between">
+      <div
+        className={`bg-white rounded-2xl border shadow-xs p-6 flex flex-col justify-between transition-colors ${
+          smartEnabled ? "border-emerald-300" : "border-slate-200"
+        }`}
+      >
         <div>
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
+          <div className="flex items-center justify-between gap-3 mb-2">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+              <div
+                className={`p-2 rounded-lg ${
+                  smartEnabled
+                    ? "bg-emerald-50 text-emerald-600"
+                    : "bg-slate-100 text-slate-400"
+                }`}
+              >
                 <Zap className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">
-                  Rebalanceo Smart
-                </h2>
-                <p className="text-xs text-emerald-700 font-medium">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-semibold text-slate-900">
+                    Rebalanceo Smart
+                  </h2>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      smartEnabled
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {smartEnabled ? "Activado" : "Desactivado"}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
                   Solo compra · {remainingCycles} ciclo
                   {remainingCycles > 1 ? "s" : ""} restante
                   {remainingCycles > 1 ? "s" : ""} en el mes
                 </p>
               </div>
             </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={smartEnabled}
+              aria-label="Activar Rebalanceo Smart"
+              disabled={busy}
+              onClick={() => onToggleSmart(!smartEnabled)}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                smartEnabled ? "bg-emerald-600" : "bg-slate-300"
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                  smartEnabled ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 mt-3">
+            <span className="text-xs font-medium text-slate-500">
+              Frecuencia de ejecución
+            </span>
             <select
               aria-label="Frecuencia Smart"
               value={frequency}
@@ -133,27 +188,28 @@ export function RebalancePanels({
             </select>
           </div>
 
-          <p className="text-sm text-slate-500 mt-1">
-            Invierte el saldo de tu billetera en acciones subponderadas sin
-            vender.
-          </p>
-
           <OrderList
-            orders={smartPreview}
+            orders={smartEnabled ? smartPreview : []}
             emptyText={
-              hasWallet
-                ? "Configura tus asignaciones arriba para previsualizar el ciclo."
-                : "Agrega saldo en tu billetera arriba para activar el Rebalanceo Smart."
+              !smartEnabled
+                ? "Activa el switch para invertir tu billetera automáticamente según la frecuencia elegida."
+                : hasWallet
+                  ? "Configura tus asignaciones para previsualizar el ciclo."
+                  : "Agrega saldo en tu billetera arriba para previsualizar la compra."
             }
           />
         </div>
+
         <button
           type="button"
           onClick={() => onExecute("smart")}
-          disabled={busy || !hasWallet || smartPreview.length === 0}
-          className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-40 transition-colors"
+          disabled={
+            busy || !smartEnabled || !hasWallet || smartPreview.length === 0
+          }
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-40 transition-colors"
         >
-          Ejecutar Ciclo Smart
+          <Play className="w-4 h-4" />
+          Simular ciclo ({FREQ_LABEL[frequency]})
         </button>
       </div>
     </section>

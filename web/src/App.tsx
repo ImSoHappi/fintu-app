@@ -1,4 +1,11 @@
-import { Layers, TrendingUp, Wallet } from "lucide-react";
+import {
+  Activity,
+  BarChart3,
+  Layers,
+  PieChart,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bar,
@@ -31,6 +38,7 @@ import { RebalancePanels } from "./components/RebalancePanels";
 import { formatMoney, remainingCyclesInMonth } from "./lib/cycles";
 
 const PORTFOLIO_ID = 1;
+type TabKey = "overview" | "market" | "allocations";
 
 function seedSeries(price: number) {
   const factors = [0.94, 0.96, 0.95, 0.98, 0.99, 1.0];
@@ -42,6 +50,7 @@ function seedSeries(price: number) {
 }
 
 export default function App() {
+  const [tab, setTab] = useState<TabKey>("overview");
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
@@ -110,7 +119,7 @@ export default function App() {
 
   if (!summary) {
     return (
-      <main className="max-w-6xl mx-auto p-8">
+      <main className="max-w-5xl mx-auto p-8">
         <div className="bg-white rounded-2xl border border-slate-200 p-6">
           <h1 className="text-xl font-bold text-slate-900">Fintu</h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -122,7 +131,7 @@ export default function App() {
   }
 
   const allocations = summary.portfolio.allocations ?? [];
-  const frequency = summary.portfolio.smartConfig.frequency;
+  const { enabled: smartEnabled, frequency } = summary.portfolio.smartConfig;
   const cycles = remainingCyclesInMonth(frequency);
 
   const chartData = allocations.map((a) => ({
@@ -151,11 +160,18 @@ export default function App() {
     runAction(async () => {
       await setAllocations(PORTFOLIO_ID, items);
       await loadAll(frequency);
+      setTab("overview");
+    });
+
+  const handleToggleSmart = (enabled: boolean) =>
+    runAction(async () => {
+      await updateSmartConfig(PORTFOLIO_ID, enabled, frequency);
+      await loadAll(frequency);
     });
 
   const handleFrequencyChange = (nextFreq: Frequency) =>
     runAction(async () => {
-      await updateSmartConfig(PORTFOLIO_ID, nextFreq);
+      await updateSmartConfig(PORTFOLIO_ID, smartEnabled, nextFreq);
       await loadAll(nextFreq);
     });
 
@@ -165,10 +181,16 @@ export default function App() {
       await loadAll(frequency);
     });
 
+  const tabs: { key: TabKey; label: string; icon: typeof BarChart3 }[] = [
+    { key: "overview", label: "Resumen y Rebalanceo", icon: BarChart3 },
+    { key: "market", label: "Mercado", icon: Activity },
+    { key: "allocations", label: "Asignación Objetivo", icon: PieChart },
+  ];
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <nav className="bg-white border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-xs">
               <Layers className="w-5 h-5" />
@@ -188,7 +210,7 @@ export default function App() {
         </div>
       </nav>
 
-      <main className="max-w-6xl mx-auto px-6 py-6 space-y-6">
+      <main className="max-w-5xl mx-auto px-6 py-6 space-y-6">
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
             {error}
@@ -241,15 +263,151 @@ export default function App() {
           </div>
         </section>
 
-        <MarketPanel
-          stocks={stocks}
-          priceHistory={priceHistory}
-          busy={busy}
-          onUpdatePrice={handlePriceUpdate}
-        />
+        <div
+          role="tablist"
+          aria-label="Secciones de Fintu"
+          className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-200/70 p-1"
+        >
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(t.key)}
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                  active
+                    ? "bg-white text-indigo-700 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
 
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+        {tab === "overview" && (
+          <div className="space-y-6">
+            {allocations.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-indigo-200 p-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Tu portafolio aún no tiene asignaciones
+                  </h2>
+                  <p className="text-sm text-slate-500">
+                    Configura tus acciones y porcentajes objetivo para comenzar
+                    a rebalancear.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab("allocations")}
+                  className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                >
+                  Configurar Asignaciones
+                </button>
+              </div>
+            ) : (
+              <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                <h2 className="text-base font-semibold text-slate-900">
+                  Distribución Actual vs. Objetivo (%)
+                </h2>
+                <p className="text-xs text-slate-500 mb-4">
+                  Peso real de tus posiciones frente a la meta configurada.
+                </p>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis
+                        dataKey="Acción"
+                        tick={{ fontSize: 12, fill: "#475569" }}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 12, fill: "#475569" }}
+                        unit="%"
+                      />
+                      <Tooltip
+                        formatter={(v: number) => `${v}%`}
+                        contentStyle={{
+                          borderRadius: "0.75rem",
+                          border: "1px solid #e2e8f0",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Legend />
+                      <Bar
+                        dataKey="Actual (%)"
+                        fill="#4f46e5"
+                        radius={[6, 6, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="Objetivo (%)"
+                        fill="#10b981"
+                        radius={[6, 6, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </section>
+            )}
+
+            <RebalancePanels
+              smartEnabled={smartEnabled}
+              frequency={frequency}
+              remainingCycles={cycles}
+              walletBalance={summary.portfolio.walletBalance}
+              fullPreview={summary.fullPreview ?? []}
+              smartPreview={summary.smartPreview ?? []}
+              busy={busy}
+              onToggleSmart={handleToggleSmart}
+              onFrequencyChange={handleFrequencyChange}
+              onExecute={handleExecute}
+            />
+
+            <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+              <h2 className="text-base font-semibold text-slate-900 mb-2">
+                Actividad Reciente
+              </h2>
+              {logs.length === 0 ? (
+                <p className="text-sm text-slate-400">
+                  Sin eventos registrados.
+                </p>
+              ) : (
+                <ul className="divide-y divide-slate-100 text-sm">
+                  {logs.slice(0, 6).map((l) => (
+                    <li
+                      key={l.id}
+                      className="py-2.5 flex items-center justify-between gap-4"
+                    >
+                      <span className="text-slate-700">{l.summary}</span>
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 shrink-0">
+                        {l.actionType}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
+
+        {tab === "market" && (
+          <MarketPanel
+            stocks={stocks}
+            priceHistory={priceHistory}
+            busy={busy}
+            onUpdatePrice={handlePriceUpdate}
+          />
+        )}
+
+        {tab === "allocations" && (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 max-w-2xl">
             <AllocationSetup
               stocks={stocks}
               currentAllocations={allocations}
@@ -257,88 +415,7 @@ export default function App() {
               onSave={handleSaveAllocations}
             />
           </div>
-
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 flex flex-col">
-            <h3 className="text-base font-semibold text-slate-900">
-              Distribución Actual vs. Objetivo (%)
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Compara el peso real de tus posiciones contra tu estrategia.
-            </p>
-            {allocations.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-400">
-                Configura y guarda tus asignaciones a la izquierda para ver el
-                gráfico comparativo.
-              </div>
-            ) : (
-              <div className="h-72 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis
-                      dataKey="Acción"
-                      tick={{ fontSize: 12, fill: "#475569" }}
-                    />
-                    <YAxis tick={{ fontSize: 12, fill: "#475569" }} unit="%" />
-                    <Tooltip
-                      formatter={(v: number) => `${v}%`}
-                      contentStyle={{
-                        borderRadius: "0.75rem",
-                        border: "1px solid #e2e8f0",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Legend />
-                    <Bar
-                      dataKey="Actual (%)"
-                      fill="#4f46e5"
-                      radius={[6, 6, 0, 0]}
-                    />
-                    <Bar
-                      dataKey="Objetivo (%)"
-                      fill="#10b981"
-                      radius={[6, 6, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <RebalancePanels
-          frequency={frequency}
-          remainingCycles={cycles}
-          walletBalance={summary.portfolio.walletBalance}
-          fullPreview={summary.fullPreview ?? []}
-          smartPreview={summary.smartPreview ?? []}
-          busy={busy}
-          onFrequencyChange={handleFrequencyChange}
-          onExecute={handleExecute}
-        />
-
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-          <h2 className="text-base font-semibold text-slate-900 mb-2">
-            Actividad Reciente
-          </h2>
-          {logs.length === 0 ? (
-            <p className="text-sm text-slate-400">Sin eventos registrados.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100 text-sm">
-              {logs.map((l) => (
-                <li
-                  key={l.id}
-                  className="py-2.5 flex items-center justify-between gap-4"
-                >
-                  <span className="text-slate-700">{l.summary}</span>
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 shrink-0">
-                    {l.actionType}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        )}
       </main>
     </div>
   );

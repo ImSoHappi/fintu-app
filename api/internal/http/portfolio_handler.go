@@ -28,6 +28,7 @@ type setAllocationsRequest struct {
 }
 
 type updateSmartConfigRequest struct {
+	Enabled   bool   `json:"enabled"`
 	Frequency string `json:"frequency" binding:"required"`
 }
 
@@ -139,7 +140,10 @@ func (h *PortfolioHandler) updateSmartConfig(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "frequency is required"})
 		return
 	}
-	if err := h.svc.UpdateSmartConfig(c.Request.Context(), id, portfolio.Frequency(req.Frequency)); err != nil {
+	if err := h.svc.UpdateSmartConfig(c.Request.Context(), id, portfolio.SmartConfig{
+		Enabled:   req.Enabled,
+		Frequency: portfolio.Frequency(req.Frequency),
+	}); err != nil {
 		respondPortfolioError(c, err)
 		return
 	}
@@ -206,7 +210,8 @@ func respondPortfolioError(c *gin.Context, err error) {
 		errors.Is(err, portfolio.ErrInvalidCycles),
 		errors.Is(err, portfolio.ErrInsufficientWallet),
 		errors.Is(err, portfolio.ErrEmptyPortfolio),
-		errors.Is(err, portfolio.ErrInvalidRebalanceMode):
+		errors.Is(err, portfolio.ErrInvalidRebalanceMode),
+		errors.Is(err, portfolio.ErrSmartDisabled):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})

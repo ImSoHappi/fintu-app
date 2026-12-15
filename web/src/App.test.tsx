@@ -10,7 +10,7 @@ const mockSummary: client.PortfolioSummary = {
     id: 1,
     name: "Mi Portafolio",
     walletBalance: "1000.00",
-    smartConfig: { frequency: "weekly" },
+    smartConfig: { enabled: true, frequency: "weekly" },
     allocations: [
       {
         stock: {
@@ -62,24 +62,27 @@ describe("App dashboard", () => {
       name: "Meta Platforms",
       price: "287.500000",
     });
+    vi.mocked(client.updateSmartConfig).mockResolvedValue(mockSummary);
     vi.mocked(client.executeRebalance).mockResolvedValue({
       orders: [],
       portfolio: mockSummary,
     });
   });
 
-  it("renders total value, triggers +15% price simulation, and executes both rebalances", async () => {
+  it("switches tabs, toggles Smart Rebalance, simulates +15%, and executes rebalances", async () => {
     render(<App />);
 
     expect(await screen.findByText("$10,000.00")).toBeInTheDocument();
-    expect(screen.queryByText("Desvío Máximo")).not.toBeInTheDocument();
 
-    const plus15Buttons = screen.getAllByRole("button", { name: "+15%" });
-    fireEvent.click(plus15Buttons[0]);
+    // Toggle Smart Rebalance ON/OFF switch
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Activar Rebalanceo Smart" }),
+    );
     await waitFor(() => {
-      expect(client.updateStockPrice).toHaveBeenCalledWith("META", "287.50");
+      expect(client.updateSmartConfig).toHaveBeenCalledWith(1, false, "weekly");
     });
 
+    // Execute Full & Smart rebalances
     fireEvent.click(
       screen.getByRole("button", { name: "Ejecutar Rebalanceo" }),
     );
@@ -91,15 +94,23 @@ describe("App dashboard", () => {
       );
     });
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Ejecutar Ciclo Smart" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Simular ciclo/i }));
     await waitFor(() => {
       expect(client.executeRebalance).toHaveBeenCalledWith(
         1,
         "smart",
         expect.any(Number),
       );
+    });
+
+    // Switch to Market tab and trigger +15%
+    fireEvent.click(screen.getByRole("tab", { name: "Mercado" }));
+    const plus15Buttons = await screen.findAllByRole("button", {
+      name: "+15%",
+    });
+    fireEvent.click(plus15Buttons[0]);
+    await waitFor(() => {
+      expect(client.updateStockPrice).toHaveBeenCalledWith("META", "287.50");
     });
   });
 });

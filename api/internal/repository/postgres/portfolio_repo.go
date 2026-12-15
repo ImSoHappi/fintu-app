@@ -24,14 +24,15 @@ func NewPortfolioRepo(pool *pgxpool.Pool) *PortfolioRepo {
 // GetByID loads a portfolio, its smart config, and its stock allocations.
 func (r *PortfolioRepo) GetByID(ctx context.Context, id int64) (*portfolio.Portfolio, error) {
 	const portfolioQuery = `
-		SELECT p.id, p.name, p.wallet_balance::text, COALESCE(sc.frequency, 'weekly')
+		SELECT p.id, p.name, p.wallet_balance::text, COALESCE(sc.enabled, false), COALESCE(sc.frequency, 'weekly')
 		FROM portfolios p
 		LEFT JOIN smart_configs sc ON sc.portfolio_id = p.id
 		WHERE p.id = $1`
 
 	var p portfolio.Portfolio
 	var walletStr, freqStr string
-	err := r.pool.QueryRow(ctx, portfolioQuery, id).Scan(&p.ID, &p.Name, &walletStr, &freqStr)
+	var enabled bool
+	err := r.pool.QueryRow(ctx, portfolioQuery, id).Scan(&p.ID, &p.Name, &walletStr, &enabled, &freqStr)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, portfolio.ErrNotFound
 	}
@@ -44,7 +45,7 @@ func (r *PortfolioRepo) GetByID(ctx context.Context, id int64) (*portfolio.Portf
 		return nil, fmt.Errorf("parse wallet balance %q: %w", walletStr, err)
 	}
 	p.WalletBalance = wallet
-	p.SmartConfig = portfolio.SmartConfig{Frequency: portfolio.Frequency(freqStr)}
+	p.SmartConfig = portfolio.SmartConfig{Enabled: enabled, Frequency: portfolio.Frequency(freqStr)}
 
 	const allocQuery = `
 		SELECT s.id, s.symbol, s.name, s.current_price::text, pa.shares::text, pa.target_weight::text
@@ -142,15 +143,15 @@ func (r *PortfolioRepo) ReplaceAllocations(ctx context.Context, portfolioID int6
 	return nil
 }
 
-// UpdateSmartConfig upserts the Smart Rebalance frequency for a portfolio.
-func (r *PortfolioRepo) UpdateSmartConfig(ctx context.Context, portfolioID int64, frequency portfolio.Frequency) error {
+// UpdateSmartConfig upserts the Smart Rebalance enabled state and frequency for a portfolio.
+func (r *PortfolioRepo) UpdateSmartConfig(ctx context.Context, portfolioID int64, cfg portfolio.SmartConfig) error {
 	const query = `
-		INSERT INTO smart_configs (portfolio_id, frequency, updated_at)
-		VALUES ($1, $2, NOW())
+		INSERT INTO smart_configs (portfolio_id, enabled, frequency, updated_at)
+		VALUES ($1, $2, $3, NOW())
 		ON CONFLICT (portfolio_id)
-		DO UPDATE SET frequency = EXCLUDED.frequency, updated_at = NOW()`
+		DO UPDATE SET enabled = EXCLUDED.enabled, frequency = EXCLUDED.frequency, updated_at = NOW()`
 
-	if _, err := r.pool.Exec(ctx, query, portfolioID, string(frequency)); err != nil {
+	if _, err := r.pool.Exec(ctx, query, portfolioID, cfg.Enabled, string(cfg.Frequency)); err != nil {
 		return fmt.Errorf("upsert smart config: %w", err)
 	}
 	return nil

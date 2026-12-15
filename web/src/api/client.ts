@@ -35,7 +35,7 @@ export interface PortfolioSummary {
     name: string;
     walletBalance: string;
     allocations: Allocation[] | null;
-    smartConfig: { frequency: Frequency };
+    smartConfig: { enabled: boolean; frequency: Frequency };
   };
   totalValue: string;
   currentWeights: Record<string, string>;
@@ -110,11 +110,12 @@ export function setAllocations(
 
 export function updateSmartConfig(
   id: number,
+  enabled: boolean,
   frequency: Frequency,
 ): Promise<PortfolioSummary> {
   return request<PortfolioSummary>(`/api/portfolios/${id}/smart-config`, {
     method: "PUT",
-    body: JSON.stringify({ frequency }),
+    body: JSON.stringify({ enabled, frequency }),
   });
 }
 

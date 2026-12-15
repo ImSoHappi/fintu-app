@@ -4,6 +4,15 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.9.0] - 2026-12-15 — [UX]
+
+### Added
+- Estado `enabled` (ON/OFF) persistido en PostgreSQL (`smart_configs`) y validado en `api/` para Rebalanceo Smart.
+- Switch ON/OFF y botón **Simular ciclo** en `RebalancePanels.tsx`.
+
+### Changed
+- Reorganizado el dashboard en **3 pestañas** (`Resumen y Rebalanceo`, `Mercado`, `Asignación Objetivo`) para reducir la carga visual.
+
 ## [0.8.0] - 2026-12-15 — [REDESIGN]
 
 ### Changed

@@ -52,7 +52,7 @@ func (s *Service) GetSummary(ctx context.Context, portfolioID int64, remainingCy
 	}
 	summary.FullPreview = fullPreview
 
-	if remainingCycles >= 1 && p.WalletBalance.GreaterThan(decimal.Zero) {
+	if p.SmartConfig.Enabled && remainingCycles >= 1 && p.WalletBalance.GreaterThan(decimal.Zero) {
 		smartPreview, _, err := CalculateSmartRebalance(p, remainingCycles)
 		if err == nil {
 			summary.SmartPreview = smartPreview
@@ -116,15 +116,27 @@ func (s *Service) SetAllocations(ctx context.Context, portfolioID int64, inputs 
 	return s.repo.GetByID(ctx, portfolioID)
 }
 
-// UpdateSmartConfig updates the recurring frequency for Smart Rebalance.
-func (s *Service) UpdateSmartConfig(ctx context.Context, portfolioID int64, frequency Frequency) error {
-	if !frequency.IsValid() {
+// UpdateSmartConfig updates the Smart Rebalance enabled state and recurring frequency.
+func (s *Service) UpdateSmartConfig(ctx context.Context, portfolioID int64, cfg SmartConfig) error {
+	if !cfg.Frequency.IsValid() {
 		return ErrInvalidFrequency
 	}
 	if _, err := s.repo.GetByID(ctx, portfolioID); err != nil {
 		return err
 	}
-	return s.repo.UpdateSmartConfig(ctx, portfolioID, frequency)
+	if err := s.repo.UpdateSmartConfig(ctx, portfolioID, cfg); err != nil {
+		return err
+	}
+	state := "desactivado"
+	if cfg.Enabled {
+		state = "activado"
+	}
+	_ = s.repo.AddActivityLog(ctx, ActivityLog{
+		PortfolioID: portfolioID,
+		ActionType:  "SMART_CONFIG_UPDATE",
+		Summary:     fmt.Sprintf("Rebalanceo Smart %s (%s)", state, cfg.Frequency),
+	})
+	return nil
 }
 
 // ExecuteRebalance runs either "full" or "smart" rebalance and atomically persists the resulting state.
@@ -147,6 +159,9 @@ func (s *Service) ExecuteRebalance(ctx context.Context, portfolioID int64, mode 
 		summary = summarizeOrders("Rebalanceo completo", orders)
 
 	case RebalanceModeSmart:
+		if !p.SmartConfig.Enabled {
+			return nil, nil, ErrSmartDisabled
+		}
 		var newWallet decimal.Decimal
 		orders, newWallet, err = CalculateSmartRebalance(p, remainingCycles)
 		if err != nil {

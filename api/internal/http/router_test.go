@@ -95,11 +95,11 @@ func (r *stubPortfolioRepo) ReplaceAllocations(_ context.Context, id int64, allo
 	return nil
 }
 
-func (r *stubPortfolioRepo) UpdateSmartConfig(_ context.Context, id int64, frequency portfolio.Frequency) error {
+func (r *stubPortfolioRepo) UpdateSmartConfig(_ context.Context, id int64, cfg portfolio.SmartConfig) error {
 	if r.p.ID != id {
 		return portfolio.ErrNotFound
 	}
-	r.p.SmartConfig.Frequency = frequency
+	r.p.SmartConfig = cfg
 	return nil
 }
 
@@ -153,6 +153,12 @@ func TestHTTPResourceEndpoints(t *testing.T) {
 	}
 	if w := do(http.MethodPatch, "/api/portfolios/1", `{"walletBalance":"1000.00"}`); w.Code != http.StatusOK {
 		t.Fatalf("expected 200 on PATCH wallet, got %d", w.Code)
+	}
+	if w := do(http.MethodPost, "/api/portfolios/1/rebalances", `{"mode":"smart","remainingCycles":2}`); w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when smart is disabled, got %d", w.Code)
+	}
+	if w := do(http.MethodPut, "/api/portfolios/1/smart-config", `{"enabled":true,"frequency":"weekly"}`); w.Code != http.StatusOK {
+		t.Fatalf("expected 200 on PUT smart-config, got %d", w.Code)
 	}
 	wFull := do(http.MethodPost, "/api/portfolios/1/rebalances", `{"mode":"full"}`)
 	if wFull.Code != http.StatusOK {

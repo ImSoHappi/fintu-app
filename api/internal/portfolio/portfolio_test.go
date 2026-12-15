@@ -98,11 +98,11 @@ func (r *memRepo) ReplaceAllocations(_ context.Context, id int64, allocations []
 	return nil
 }
 
-func (r *memRepo) UpdateSmartConfig(_ context.Context, id int64, frequency Frequency) error {
+func (r *memRepo) UpdateSmartConfig(_ context.Context, id int64, cfg SmartConfig) error {
 	if r.portfolio.ID != id {
 		return ErrNotFound
 	}
-	r.portfolio.SmartConfig.Frequency = frequency
+	r.portfolio.SmartConfig = cfg
 	return nil
 }
 
@@ -219,10 +219,16 @@ func TestPortfolioServiceLifecycle(t *testing.T) {
 		t.Fatalf("set allocations failed: %v", err)
 	}
 
+	if _, _, err := svc.ExecuteRebalance(ctx, 1, RebalanceModeSmart, 4); !errors.Is(err, ErrSmartDisabled) {
+		t.Fatalf("expected ErrSmartDisabled when smart is off, got %v", err)
+	}
+	if err := svc.UpdateSmartConfig(ctx, 1, SmartConfig{Enabled: true, Frequency: FrequencyWeekly}); err != nil {
+		t.Fatalf("enable smart failed: %v", err)
+	}
+
 	if _, err := svc.UpdateWalletBalance(ctx, 1, d("1000.00")); err != nil {
 		t.Fatalf("update wallet failed: %v", err)
 	}
-
 	updated, _, err := svc.ExecuteRebalance(ctx, 1, RebalanceModeSmart, 4)
 	if err != nil {
 		t.Fatalf("smart rebalance failed: %v", err)

@@ -12,6 +12,6 @@ ON CONFLICT (id) DO NOTHING;
 
 SELECT setval(pg_get_serial_sequence('portfolios', 'id'), COALESCE((SELECT MAX(id) FROM portfolios), 1), true);
 
-INSERT INTO smart_configs (portfolio_id, frequency) VALUES
-    (1, 'weekly')
+INSERT INTO smart_configs (portfolio_id, enabled, frequency) VALUES
+    (1, FALSE, 'weekly')
 ON CONFLICT (portfolio_id) DO NOTHING;

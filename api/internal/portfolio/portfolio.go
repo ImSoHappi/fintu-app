@@ -25,6 +25,7 @@ var (
 	ErrEmptyPortfolio       = errors.New("portfolio must have at least one allocation")
 	ErrNotFound             = errors.New("portfolio not found")
 	ErrInvalidRebalanceMode = errors.New("rebalance mode must be full or smart")
+	ErrSmartDisabled        = errors.New("smart rebalance is disabled")
 )
 
 // Frequency defines how often Smart Rebalance deploys wallet cash within a month.
@@ -64,6 +65,7 @@ func (a Allocation) MarketValue() decimal.Decimal {
 
 // SmartConfig holds the user-configured schedule for buy-only Smart Rebalance.
 type SmartConfig struct {
+	Enabled   bool      `json:"enabled"`
 	Frequency Frequency `json:"frequency"`
 }
 
@@ -115,7 +117,7 @@ type Repository interface {
 	GetByID(ctx context.Context, id int64) (*Portfolio, error)
 	UpdateWalletBalance(ctx context.Context, id int64, walletBalance decimal.Decimal) error
 	ReplaceAllocations(ctx context.Context, portfolioID int64, allocations []Allocation) error
-	UpdateSmartConfig(ctx context.Context, portfolioID int64, frequency Frequency) error
+	UpdateSmartConfig(ctx context.Context, portfolioID int64, cfg SmartConfig) error
 	SaveRebalanceState(ctx context.Context, portfolio *Portfolio, logEntry ActivityLog) error
 	ListActivityLogs(ctx context.Context, portfolioID int64, limit int) ([]ActivityLog, error)
 	AddActivityLog(ctx context.Context, logEntry ActivityLog) error

@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS portfolio_allocations (
 CREATE TABLE IF NOT EXISTS smart_configs (
     id BIGSERIAL PRIMARY KEY,
     portfolio_id BIGINT UNIQUE NOT NULL REFERENCES portfolios(id) ON DELETE CASCADE,
+    enabled BOOLEAN NOT NULL DEFAULT FALSE,
     frequency VARCHAR(16) NOT NULL DEFAULT 'weekly',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
