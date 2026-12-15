@@ -4,6 +4,14 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.4.0] - 2026-12-15 — [TASK-03]
+
+### Added
+- Capa HTTP con `gin-gonic/gin` en `api/internal/http/` orientada a recursos (`/api/stocks`, `/api/portfolios/:id`, `/health`).
+- DTOs con serialización decimal exacta y mapeo centralizado de errores (`400`, `404`, `500`).
+- Entrypoint del servidor en `api/cmd/server/main.go` con graceful shutdown.
+- Tests HTTP con `httptest` en `api/internal/http/router_test.go`.
+
 ## [0.3.0] - 2026-12-15 — [TASK-02]
 
 ### Added
