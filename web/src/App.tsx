@@ -1,7 +1,6 @@
 import {
   Activity,
   BarChart3,
-  Layers,
   PieChart,
   TrendingUp,
   Wallet,
@@ -192,9 +191,11 @@ export default function App() {
       <nav className="bg-white border-b border-slate-200">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-xs">
-              <Layers className="w-5 h-5" />
-            </div>
+            <img
+              src="/favicon.svg"
+              alt="Fintu"
+              className="h-9 w-9 rounded-xl shadow-xs"
+            />
             <div>
               <h1 className="text-xl font-bold tracking-tight text-slate-900">
                 Fintu

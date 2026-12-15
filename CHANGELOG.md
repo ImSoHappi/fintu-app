@@ -4,6 +4,11 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.9.1] - 2026-12-15 — [UI]
+
+### Added
+- Ícono SVG de **Fintu** (`F` con gradiente índigo/esmeralda) en `web/public/favicon.svg` para el favicon del navegador y el logo del navbar.
+
 ## [0.9.0] - 2026-12-15 — [UX]
 
 ### Added
