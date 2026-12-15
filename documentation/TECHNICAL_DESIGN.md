@@ -75,11 +75,14 @@ Esquema normalizado usando tipos `NUMERIC` para preservar precisión decimal exa
 
 | Método | Ruta | Propósito |
 | :--- | :--- | :--- |
-| `GET` | `/api/portfolio` | Devuelve estado actual, métricas de desvío y vista previa de ambos modos. |
-| `PATCH` | `/api/portfolio/stocks/{symbol}/price` | Actualiza `CurrentPrice` de una acción (`price > 0`). |
-| `PUT` | `/api/portfolio/smart-config` | Actualiza `frequency` (y `wallet_balance` si aplica). |
-| `POST` | `/api/portfolio/rebalance` | Ejecuta el rebalanceo completo y persiste las nuevas posiciones. |
-| `POST` | `/api/portfolio/smart-rebalance` | Ejecuta un ciclo de Rebalanceo Smart y descuenta el presupuesto de la billetera. |
+| `GET` | `/api/stocks` | Lista el catálogo de acciones disponibles. |
+| `PATCH` | `/api/stocks/{symbol}` | Actualiza `CurrentPrice` de una acción (`price > 0`). |
+| `GET` | `/api/portfolios/{id}` | Obtiene el portafolio, asignaciones, configuración Smart, métricas y vistas previas. |
+| `PATCH` | `/api/portfolios/{id}` | Actualiza atributos del portafolio (ej. `wallet_balance`). |
+| `PUT` | `/api/portfolios/{id}/allocations` | Configura las asignaciones objetivo (y títulos) del portafolio (suma de pesos = 100%). |
+| `PUT` | `/api/portfolios/{id}/smart-config` | Actualiza la frecuencia de Rebalanceo Smart (`weekly` \| `biweekly` \| `monthly`). |
+| `POST` | `/api/portfolios/{id}/rebalances` | Ejecuta un rebalanceo (`mode: "full"` o `mode: "smart"`). |
+| `GET` | `/api/portfolios/{id}/activity-logs` | Lista el historial reciente de eventos. |
 
 ---
 

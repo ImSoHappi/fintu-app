@@ -21,4 +21,8 @@ var (
 	ErrStockNotFound = errors.New("stock not found in portfolio")
 	// ErrEmptyPortfolio indicates a portfolio has no allocations.
 	ErrEmptyPortfolio = errors.New("portfolio must have at least one allocation")
+	// ErrPortfolioNotFound indicates the requested portfolio does not exist.
+	ErrPortfolioNotFound = errors.New("portfolio not found")
+	// ErrInvalidRebalanceMode indicates an unsupported rebalance mode.
+	ErrInvalidRebalanceMode = errors.New("rebalance mode must be full or smart")
 )

@@ -4,6 +4,17 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.3.0] - 2026-12-15 — [TASK-02]
+
+### Added
+- Configuración de entorno en `api/internal/config/config.go`.
+- Esquema SQL (`001_schema.sql`) y seed idempotente de 5 acciones (`META`, `AAPL`, `GOOGL`, `MSFT`, `NVDA`) con billetera inicial en `0.00` y sin asignaciones predefinidas (`002_seed.sql`).
+- Repositorios PostgreSQL con `pgx/v5` (`StockRepo`, `PortfolioRepo`) y transacciones atómicas en `api/internal/repository/postgres/`.
+- Servicios de casos de uso por recurso (`StockService`, `PortfolioService`) y tests unitarios en `api/internal/service/portfolio_service_test.go`.
+
+### Changed
+- Contrato REST en `documentation/TECHNICAL_DESIGN.md` e interfaces de repositorio en `domain/repository.go` orientados a recursos (`/api/stocks`, `/api/portfolios/{id}`).
+
 ## [0.2.0] - 2026-12-15 — [TASK-01]
 
 ### Added
