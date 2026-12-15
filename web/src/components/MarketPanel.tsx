@@ -178,7 +178,7 @@ export function MarketPanel({
               Evolución de {activeSymbol}
             </span>
             <span className="text-xs text-slate-400">
-              Últimos días + en vivo
+              Tendencia simulada + en vivo
             </span>
           </div>
           <div className="h-56 w-full">

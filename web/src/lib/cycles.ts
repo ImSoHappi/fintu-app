@@ -35,8 +35,3 @@ export function formatMoney(value: string | number): string {
     ? num.toLocaleString("en-US", { style: "currency", currency: "USD" })
     : "$0.00";
 }
-
-export function formatPercent(weight: string | number): string {
-  const num = Number(weight) * 100;
-  return Number.isFinite(num) ? `${num.toFixed(2)}%` : "0.00%";
-}

@@ -1,6 +1,6 @@
 # Fintu — Gestión de Portafolio y Rebalanceo Smart
 
-**Fintu** es un módulo de gestión de portafolio para inversiones personales que modela asignaciones objetivo, mide el desvío por cambios de precio y calcula planes exactos de rebalanceo — combinando **Rebalanceo Completo (Compra/Venta)** y **Rebalanceo Smart (Solo Compra sobre saldo en billetera según frecuencia)**.
+**Fintu** es un módulo de gestión de portafolio para inversiones personales que modela asignaciones objetivo, mide la composición actual frente a cada meta y calcula planes exactos de rebalanceo — combinando **Rebalanceo Completo (Compra/Venta)** y **Rebalanceo Smart (Solo Compra sobre saldo en billetera según frecuencia)**.
 
 ---
 
@@ -32,10 +32,10 @@ docker compose up --build
 
 ## Decisiones de Arquitectura y Stack
 
-- **Backend en Go (`api/`) por Package by Feature:** Cada recurso (`stock`, `portfolio`) agrupa su modelo, reglas de negocio, persistencia PostgreSQL (`pgx/v5`) y handlers HTTP (`gin-gonic/gin`) en un único paquete limpio y fácil de leer.
+- **Backend en Go (`api/`) por capas y recursos:** `internal/http/` (handlers Gin), `internal/stock/` y `internal/portfolio/` (modelos, reglas de negocio y puertos `Repository`) e `internal/repository/postgres/` (queries SQL con `pgx/v5`).
 - **Precisión decimal exacta:** Todo cálculo monetario, de precios, acciones y pesos usa `shopspring/decimal` en Go y `NUMERIC` en PostgreSQL (nunca `float64`).
-- **Base de datos inicializada por contenedor:** Al iniciar por primera vez, PostgreSQL ejecuta automáticamente [001_schema.sql](api/migrations/001_schema.sql) y [002_seed.sql](api/migrations/002_seed.sql) con 5 acciones de catálogo, billetera en `$0.00` y sin asignaciones predefinidas para que el usuario configure su estrategia.
-- **Frontend en React + TypeScript + Tremor (`web/`):** Interfaz de una sola pantalla con configuración de asignaciones, gráficos comparativos, simulación determinista de precios y ejecución de ambos modos de rebalanceo.
+- **Base de datos inicializada por contenedor:** Al iniciar por primera vez, PostgreSQL ejecuta automáticamente [001_schema.sql](api/migrations/001_schema.sql) y [002_seed.sql](api/migrations/002_seed.sql) con 5 acciones de catálogo, billetera en `$0.00`, Rebalanceo Smart desactivado por defecto y sin asignaciones predefinidas para que el usuario configure su estrategia.
+- **Frontend en React + TypeScript + Vite 6 + Tailwind CSS v4 (`web/`):** Interfaz organizada en **3 pestañas** (*Resumen y Rebalanceo*, *Mercado*, *Asignación Objetivo*) con gráfico Donut + barras de seguimiento en [PortfolioChart.tsx](web/src/components/PortfolioChart.tsx), simulación manual/aleatoria de precios con `AreaChart` en [MarketPanel.tsx](web/src/components/MarketPanel.tsx) y switch ON/OFF persistido para Rebalanceo Smart.
 - **CI separado por proyecto:** Workflows independientes en [.github/workflows/api-ci.yml](.github/workflows/api-ci.yml) (`golangci-lint`: complejidad ciclomática, código muerto, nilness/punteros, estilo + `go test -race`) y [.github/workflows/web-ci.yml](.github/workflows/web-ci.yml) (`biome check`, `tsc --noEmit`, `vitest run` y `vite build`).
 
 ---

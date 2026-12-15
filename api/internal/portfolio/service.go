@@ -87,8 +87,13 @@ func (s *Service) SetAllocations(ctx context.Context, portfolioID int64, inputs 
 	}
 
 	allocations := make([]Allocation, 0, len(inputs))
+	seen := make(map[string]struct{}, len(inputs))
 	for _, in := range inputs {
 		symbol := strings.ToUpper(strings.TrimSpace(in.Symbol))
+		if _, exists := seen[symbol]; exists {
+			return nil, ErrInvalidWeights
+		}
+		seen[symbol] = struct{}{}
 		st, err := s.stocks.GetBySymbol(ctx, symbol)
 		if err != nil {
 			return nil, err

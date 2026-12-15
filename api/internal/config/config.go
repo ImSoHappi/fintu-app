@@ -13,7 +13,7 @@ type Config struct {
 func Load() Config {
 	return Config{
 		Port:        getEnv("PORT", "8080"),
-		DatabaseURL: getEnv("DATABASE_URL", "postgres://fintu:fintu@localhost:5432/fintu?sslmode=disable"),
+		DatabaseURL: getEnv("DATABASE_URL", "postgres://fintu:fintu@localhost:5433/fintu?sslmode=disable"),
 		CORSOrigin:  getEnv("CORS_ORIGIN", "http://localhost:5173"),
 	}
 }

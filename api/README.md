@@ -16,11 +16,11 @@ Backend REST de **Fintu** escrito en Go, organizado por **Package by Feature** y
 
 - `GET /health`
 - `GET /api/stocks` · `PATCH /api/stocks/:symbol`
-- `GET /api/portfolios/:id` · `PATCH /api/portfolios/:id`
+- `GET /api/portfolios/:id` (`?remainingCycles=`) · `PATCH /api/portfolios/:id`
 - `PUT /api/portfolios/:id/allocations`
-- `PUT /api/portfolios/:id/smart-config`
+- `PUT /api/portfolios/:id/smart-config` (`enabled`, `frequency`)
 - `POST /api/portfolios/:id/rebalances`
-- `GET /api/portfolios/:id/activity-logs`
+- `GET /api/portfolios/:id/activity-logs` (`?limit=`)
 
 ## Comandos Rápidos
 

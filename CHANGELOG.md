@@ -4,6 +4,16 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.10.1] - 2026-12-15 — [CHORE]
+
+### Changed
+- Sincronizada toda la documentación (`README.md`, `api/README.md`, `web/README.md`, `PRD.md`, `TECHNICAL_DESIGN.md` y specs en `documentation/tasks/01..06`) con la implementación final del MVP.
+- Alineado el puerto por defecto de `DATABASE_URL` (`5433`) y la versión de `web/package.json` (`0.10.1`).
+- Validación de símbolos duplicados en `SetAllocations` (`400 Bad Request`).
+
+### Removed
+- Código sin uso eliminado: `stock.Service.GetBySymbol` en `api/` y `formatPercent` en `web/src/lib/cycles.ts`.
+
 ## [0.10.0] - 2026-12-15 — [UX]
 
 ### Added

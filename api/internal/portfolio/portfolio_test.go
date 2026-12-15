@@ -213,6 +213,13 @@ func TestPortfolioServiceLifecycle(t *testing.T) {
 	svc := NewService(newMemRepo(), newMemStockRepo())
 
 	if _, err := svc.SetAllocations(ctx, 1, []AllocationInput{
+		{Symbol: "META", Shares: d("10"), TargetWeight: d("0.50")},
+		{Symbol: "meta", Shares: d("10"), TargetWeight: d("0.50")},
+	}); !errors.Is(err, ErrInvalidWeights) {
+		t.Fatalf("expected ErrInvalidWeights on duplicate symbol, got %v", err)
+	}
+
+	if _, err := svc.SetAllocations(ctx, 1, []AllocationInput{
 		{Symbol: "META", Shares: d("20"), TargetWeight: d("0.40")},
 		{Symbol: "AAPL", Shares: d("25"), TargetWeight: d("0.60")},
 	}); err != nil {

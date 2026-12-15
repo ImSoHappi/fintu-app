@@ -1,27 +1,24 @@
 # Spec 06 — Pipelines de CI y Documentación Final
 
 ## 1. Problema y Objetivos
-Configurar pipelines de integración continua independientes para `api/` y `web/` en `.github/workflows/`, garantizando calidad estática (complejidad ciclomática, código muerto, punteros/nil, estilo) y ejecución automática de tests, además de cerrar el `README.md` principal.
+Configurar pipelines de integración continua independientes para `api/` y `web/` en `.github/workflows/`, garantizando calidad estática y ejecución automática de tests, junto a un `Makefile` raíz y documentación alineada por proyecto.
 
 ## 2. Fuera de Alcance y Restricciones
-- Sin pasos de deploy automático (`CD`); el alcance cubre validación de calidad y pruebas (`CI`).
+- Sin pasos de deploy automático (`CD`); el alcance cubre validación de calidad, build y pruebas (`CI`).
 - Cada workflow debe ejecutarse únicamente cuando cambian archivos de su respectivo proyecto (`paths: ['api/**']` y `paths: ['web/**']`).
 
 ## 3. Arquitectura Técnica
 - **Backend (`api/.golangci.yml` y `.github/workflows/api-ci.yml`):**
-  - Linters habilitados: `gocyclo` (complejidad ciclomática), `unused` (código muerto), `govet`, `nilness` (checks de punteros/nil), `errcheck`, `gofmt`, `revive`.
-  - Ejecución de `go test -race -v ./...`.
-- **Frontend (`web/biome.json` y `.github/workflows/web-ci.yml`):**
-  - `npx @biomejs/biome check .` (linting + formato en Rust).
-  - `npx tsc --noEmit` (verificación de tipos).
-  - `npm test` (`vitest run`).
+  - Linters habilitados: `gocyclo`, `unused`, `govet` (`nilness`), `errcheck`, `revive`, `staticcheck`, `gofmt`.
+  - Ejecución de `go test -race -v ./...` y `go build -o /dev/null ./cmd/server`.
+- **Frontend (`.github/workflows/web-ci.yml`):**
+  - `npm run lint` (`biome check .`), `npm run typecheck` (`tsc --noEmit`), `npm test` (`vitest run`) y `npm run build` (`vite build`).
+- **`Makefile` raíz:** targets mínimos `up`, `down`, `reset`, `api`, `web`, `ci`.
 
-## 4. Documentación Final (`README.md`)
-- Explicación narrativa de las decisiones de arquitectura y stack.
-- Acceso directo al núcleo de dominio (`api/internal/domain/`) y sus tests para revisión rápida.
-- Instrucciones claras de levantamiento con Docker Compose y ejecución local de tests y linters.
+## 4. Documentación Final
+- `README.md` raíz con acceso directo a `api/internal/stock/stock.go` y `api/internal/portfolio/rebalance.go`, instrucciones de Docker Compose, resumen de arquitectura y verificación local.
+- READMEs dedicados en `api/README.md` y `web/README.md`.
 
 ## 5. Criterios de Aceptación y Estrategia de Pruebas
-- `golangci-lint run` en `api/` pasa con cero issues.
-- `biome check` y `tsc --noEmit` en `web/` pasan con cero errores.
-- Todas las suites de test (`go test -race ./...` y `vitest run`) pasan en verde tras la última edición.
+- `make api` y `make web` pasan en verde tras la última edición.
+- Todos los enlaces en `README.md`, `documentation/PRD.md`, `documentation/TECHNICAL_DESIGN.md` y `documentation/tasks/` corresponden exactamente a los archivos reales del repositorio.
