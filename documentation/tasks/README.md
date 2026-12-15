@@ -14,5 +14,5 @@ Orden secuencial de implementación, pruebas y validación del proyecto. Cada ta
   *SPA en Vite + React + TypeScript + Tremor + Biome, pantalla única interactiva y tests críticos en `vitest`.*
 - [x] **05 — Ambiente Local con Docker Compose** → [05-docker-compose-environment.md](05-docker-compose-environment.md)
   *Dockerfiles de `api` y `web`, `docker-compose.yml` con PostgreSQL + healthcheck y verificación end-to-end.*
-- [ ] **06 — Pipelines de CI y Documentación Final** → [06-ci-pipelines-and-docs.md](06-ci-pipelines-and-docs.md)
+- [x] **06 — Pipelines de CI y Documentación Final** → [06-ci-pipelines-and-docs.md](06-ci-pipelines-and-docs.md)
   *Configuración de `golangci-lint`, Biome, workflows separados (`api-ci.yml`, `web-ci.yml`) y cierre de `README.md`.*

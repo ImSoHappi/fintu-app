@@ -4,6 +4,17 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.7.0] - 2026-12-15 — [TASK-06]
+
+### Added
+- Configuración de `golangci-lint` (`api/.golangci.yml`) con `gocyclo`, `unused`, `govet` (`nilness`), `errcheck`, `revive`, `staticcheck` y `gofmt`.
+- Workflows de GitHub Actions separados por proyecto: `.github/workflows/api-ci.yml` y `.github/workflows/web-ci.yml`.
+- `Makefile` en la raíz para ejecutar tests, linters, CI y Docker Compose rápidamente.
+- Documentación por proyecto en `api/README.md` y `web/README.md`.
+
+### Changed
+- `README.md` actualizado con acceso directo al dominio/tests, instrucciones de Docker Compose, resumen de decisiones de arquitectura y comandos de verificación.
+
 ## [0.6.0] - 2026-12-15 — [TASK-05]
 
 ### Added

@@ -1,0 +1,21 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - gocyclo
+    - unused
+    - govet
+    - errcheck
+    - revive
+    - staticcheck
+  settings:
+    gocyclo:
+      min-complexity: 15
+    govet:
+      enable:
+        - nilness
+
+formatters:
+  enable:
+    - gofmt
