@@ -4,6 +4,11 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.10.2] - 2026-12-15 — [DOCS]
+
+### Changed
+- Reescrito `README.md` con badges, flujo con IA, explicación de monorepo, Rebalanceo Smart, decisiones clave, visión de escalabilidad a futuro y guía local.
+
 ## [0.10.1] - 2026-12-15 — [CHORE]
 
 ### Changed
