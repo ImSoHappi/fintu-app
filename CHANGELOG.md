@@ -4,6 +4,17 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.2.0] - 2026-12-15 — [TASK-01]
+
+### Added
+- Módulo Go `api/` con `shopspring/decimal` para aritmética decimal exacta.
+- Entidades y validaciones de dominio en `api/internal/domain/` (`Stock.CurrentPrice`, `Portfolio`, `Allocation`, `SmartConfig`, `Order`, `PortfolioRepository`).
+- Reglas de negocio de rebalanceo completo y Rebalanceo Smart (solo compra) en `api/internal/service/rebalance.go`.
+- Tests unitarios de invariantes en `domain/` y `service/`.
+
+### Changed
+- Renombrada la capa `handler/` a `http/` en `documentation/TECHNICAL_DESIGN.md`.
+
 ## [0.1.0] - 2026-12-15 — [INIT]
 
 ### Added

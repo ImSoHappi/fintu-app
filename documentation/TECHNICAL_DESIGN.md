@@ -16,7 +16,7 @@ fintu-app/
 │   │   ├── domain/              # Entidades, errores e interfaces de repositorio
 │   │   ├── service/             # Reglas de negocio y casos de uso
 │   │   ├── repository/postgres/ # Queries SQL y persistencia PostgreSQL
-│   │   └── handler/             # Handlers HTTP con Gin y DTOs
+│   │   └── http/                # Capa HTTP con Gin y DTOs
 │   ├── .golangci.yml            # Reglas de estilo, complejidad, código muerto y nilness
 │   └── Dockerfile
 ├── web/                         # Frontend en React + TypeScript + Tremor

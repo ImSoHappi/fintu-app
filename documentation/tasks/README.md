@@ -4,7 +4,7 @@ Orden secuencial de implementación, pruebas y validación del proyecto. Cada ta
 
 ## Checklist de Ejecución
 
-- [ ] **01 — Núcleo de Dominio en Go** → [01-go-domain-core.md](01-go-domain-core.md)
+- [x] **01 — Núcleo de Dominio en Go** → [01-go-domain-core.md](01-go-domain-core.md)
   *Entidades `Stock` (`CurrentPrice`), `Portfolio`, `Rebalance()`, `SmartRebalance()` con aritmética decimal exacta y tests unitarios de invariantes.*
 - [ ] **02 — Persistencia PostgreSQL y Casos de Uso** → [02-postgres-persistence-and-usecases.md](02-postgres-persistence-and-usecases.md)
   *Esquema SQL de las 5 tablas, seed inicial (`40% META`, `60% AAPL`), repositorio `pgx` y casos de uso en `application/`.*
