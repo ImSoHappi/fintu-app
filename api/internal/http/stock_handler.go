@@ -25,12 +25,7 @@ func (h *StockHandler) List(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-
-	out := make([]StockDTO, 0, len(stocks))
-	for _, s := range stocks {
-		out = append(out, toStockDTO(s))
-	}
-	c.JSON(http.StatusOK, gin.H{"stocks": out})
+	c.JSON(http.StatusOK, gin.H{"stocks": stocks})
 }
 
 // UpdatePrice handles PATCH /api/stocks/:symbol.
@@ -52,5 +47,5 @@ func (h *StockHandler) UpdatePrice(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, toStockDTO(*stock))
+	c.JSON(http.StatusOK, stock)
 }

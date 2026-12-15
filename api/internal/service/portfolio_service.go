@@ -23,12 +23,12 @@ type AllocationInput struct {
 
 // PortfolioSummary aggregates portfolio state, metrics, and live rebalance previews.
 type PortfolioSummary struct {
-	Portfolio      *domain.Portfolio
-	TotalValue     decimal.Decimal
-	CurrentWeights map[string]decimal.Decimal
-	MaxDrift       decimal.Decimal
-	FullPreview    []domain.Order
-	SmartPreview   []domain.Order
+	Portfolio      *domain.Portfolio          `json:"portfolio"`
+	TotalValue     decimal.Decimal            `json:"totalValue"`
+	CurrentWeights map[string]decimal.Decimal `json:"currentWeights"`
+	MaxDrift       decimal.Decimal            `json:"maxDrift"`
+	FullPreview    []domain.Order             `json:"fullPreview"`
+	SmartPreview   []domain.Order             `json:"smartPreview"`
 }
 
 // PortfolioService orchestrates portfolio use cases across domain rules and persistence.

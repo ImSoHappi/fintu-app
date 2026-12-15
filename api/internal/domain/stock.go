@@ -4,10 +4,10 @@ import "github.com/shopspring/decimal"
 
 // Stock represents an individual equity asset tracked by Fintu.
 type Stock struct {
-	ID     int64
-	Symbol string
-	Name   string
-	Price  decimal.Decimal
+	ID     int64           `json:"id"`
+	Symbol string          `json:"symbol"`
+	Name   string          `json:"name"`
+	Price  decimal.Decimal `json:"price"`
 }
 
 // CurrentPrice updates the stock with the latest available market price.

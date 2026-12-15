@@ -35,7 +35,7 @@ func (h *PortfolioHandler) Get(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, toPortfolioSummaryDTO(summary))
+	c.JSON(http.StatusOK, summary)
 }
 
 // Update handles PATCH /api/portfolios/:id.
@@ -67,7 +67,7 @@ func (h *PortfolioHandler) Update(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, toPortfolioSummaryDTO(summary))
+	c.JSON(http.StatusOK, summary)
 }
 
 // SetAllocations handles PUT /api/portfolios/:id/allocations.
@@ -112,7 +112,7 @@ func (h *PortfolioHandler) SetAllocations(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, toPortfolioSummaryDTO(summary))
+	c.JSON(http.StatusOK, summary)
 }
 
 // UpdateSmartConfig handles PUT /api/portfolios/:id/smart-config.
@@ -138,7 +138,7 @@ func (h *PortfolioHandler) UpdateSmartConfig(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, toPortfolioSummaryDTO(summary))
+	c.JSON(http.StatusOK, summary)
 }
 
 // ExecuteRebalance handles POST /api/portfolios/:id/rebalances.
@@ -171,9 +171,9 @@ func (h *PortfolioHandler) ExecuteRebalance(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, RebalanceResponseDTO{
-		Orders:    toOrderDTOs(orders),
-		Portfolio: toPortfolioSummaryDTO(summary),
+	c.JSON(http.StatusOK, gin.H{
+		"orders":    orders,
+		"portfolio": summary,
 	})
 }
 
@@ -190,7 +190,7 @@ func (h *PortfolioHandler) ListActivityLogs(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"logs": toActivityLogDTOs(logs)})
+	c.JSON(http.StatusOK, gin.H{"logs": logs})
 }
 
 func parseIDParam(c *gin.Context) (int64, bool) {

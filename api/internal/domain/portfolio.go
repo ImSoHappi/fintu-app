@@ -42,9 +42,9 @@ const (
 
 // Allocation links a Stock to its current share holding and target portfolio weight.
 type Allocation struct {
-	Stock        Stock
-	Shares       decimal.Decimal
-	TargetWeight decimal.Decimal
+	Stock        Stock           `json:"stock"`
+	Shares       decimal.Decimal `json:"shares"`
+	TargetWeight decimal.Decimal `json:"targetWeight"`
 }
 
 // MarketValue returns the current monetary value of this position (Shares * Stock.Price).
@@ -54,33 +54,33 @@ func (a Allocation) MarketValue() decimal.Decimal {
 
 // SmartConfig holds the user-configured schedule for buy-only Smart Rebalance.
 type SmartConfig struct {
-	Frequency Frequency
+	Frequency Frequency `json:"frequency"`
 }
 
 // Order represents a calculated buy, sell, or hold instruction for a single stock.
 type Order struct {
-	Symbol string
-	Action OrderAction
-	Amount decimal.Decimal
-	Shares decimal.Decimal
+	Symbol string          `json:"symbol"`
+	Action OrderAction     `json:"action"`
+	Amount decimal.Decimal `json:"amount"`
+	Shares decimal.Decimal `json:"shares"`
 }
 
 // ActivityLog records a persisted portfolio mutation event.
 type ActivityLog struct {
-	ID          int64
-	PortfolioID int64
-	ActionType  string
-	Summary     string
-	CreatedAt   time.Time
+	ID          int64     `json:"id"`
+	PortfolioID int64     `json:"portfolioId"`
+	ActionType  string    `json:"actionType"`
+	Summary     string    `json:"summary"`
+	CreatedAt   time.Time `json:"createdAt"`
 }
 
 // Portfolio aggregates holdings, target allocations, wallet cash, and smart configuration.
 type Portfolio struct {
-	ID            int64
-	Name          string
-	WalletBalance decimal.Decimal
-	Allocations   []Allocation
-	SmartConfig   SmartConfig
+	ID            int64           `json:"id"`
+	Name          string          `json:"name"`
+	WalletBalance decimal.Decimal `json:"walletBalance"`
+	Allocations   []Allocation    `json:"allocations"`
+	SmartConfig   SmartConfig     `json:"smartConfig"`
 }
 
 // TotalValue returns the sum of market values across all stock positions.

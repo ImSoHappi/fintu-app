@@ -204,12 +204,15 @@ func TestHTTPResourceEndpoints(t *testing.T) {
 		t.Fatalf("expected 200 on full rebalance, got %d: %s", wFull.Code, wFull.Body.String())
 	}
 
-	var resp RebalanceResponseDTO
+	var resp struct {
+		Orders    []domain.Order           `json:"orders"`
+		Portfolio service.PortfolioSummary `json:"portfolio"`
+	}
 	if err := json.Unmarshal(wFull.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("failed to decode rebalance response: %v", err)
 	}
-	if resp.Portfolio.MaxDrift != "0.0000" {
-		t.Fatalf("expected maxDrift 0.0000 after full rebalance, got %s", resp.Portfolio.MaxDrift)
+	if !resp.Portfolio.MaxDrift.IsZero() {
+		t.Fatalf("expected maxDrift 0 after full rebalance, got %s", resp.Portfolio.MaxDrift)
 	}
 
 	// Activity logs
