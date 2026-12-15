@@ -1,3 +1,4 @@
+// Package postgres implements PostgreSQL repositories for Fintu.
 package postgres
 
 import (

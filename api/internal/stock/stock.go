@@ -10,6 +10,7 @@ import (
 // PriceScale defines decimal precision for stock prices.
 const PriceScale int32 = 6
 
+// Domain validation errors for stock operations.
 var (
 	ErrInvalidPrice = errors.New("stock price must be greater than zero")
 	ErrNotFound     = errors.New("stock not found")

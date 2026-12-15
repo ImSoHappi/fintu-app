@@ -157,9 +157,10 @@ func TestCalculateRebalance_BuyAndSell(t *testing.T) {
 
 	buySum, sellSum := decimal.Zero, decimal.Zero
 	for _, o := range orders {
-		if o.Action == ActionBuy {
+		switch o.Action {
+		case ActionBuy:
 			buySum = buySum.Add(o.Amount)
-		} else if o.Action == ActionSell {
+		case ActionSell:
 			sellSum = sellSum.Add(o.Amount)
 		}
 	}

@@ -1,3 +1,4 @@
+// Package stock models individual equity holdings and price updates.
 package stock
 
 import (

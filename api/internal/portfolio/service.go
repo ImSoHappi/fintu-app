@@ -9,6 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// Supported rebalance execution modes.
 const (
 	RebalanceModeFull  = "full"
 	RebalanceModeSmart = "smart"

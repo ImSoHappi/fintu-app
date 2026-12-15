@@ -1,3 +1,4 @@
+// Package portfolio models portfolio holdings, target allocations, and rebalance rules.
 package portfolio
 
 import (
@@ -9,12 +10,14 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// Precision scales for monetary amounts, fractional shares, and allocation weights.
 const (
 	MoneyScale  int32 = 2
 	ShareScale  int32 = 6
 	WeightScale int32 = 4
 )
 
+// Domain validation and state errors for portfolio operations.
 var (
 	ErrInvalidShares        = errors.New("stock shares cannot be negative")
 	ErrInvalidWeights       = errors.New("target weights must be non-negative and sum to 1.0")
@@ -31,6 +34,7 @@ var (
 // Frequency defines how often Smart Rebalance deploys wallet cash within a month.
 type Frequency string
 
+// Supported Smart Rebalance execution frequencies.
 const (
 	FrequencyWeekly   Frequency = "weekly"
 	FrequencyBiweekly Frequency = "biweekly"
@@ -45,6 +49,7 @@ func (f Frequency) IsValid() bool {
 // OrderAction represents the direction of a rebalance instruction.
 type OrderAction string
 
+// Supported rebalance order directions.
 const (
 	ActionBuy  OrderAction = "BUY"
 	ActionSell OrderAction = "SELL"
