@@ -1,21 +1,14 @@
 import {
   Activity,
+  ArrowRightLeft,
   BarChart3,
   PieChart,
+  Settings2,
   TrendingUp,
   Wallet,
+  Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import {
   type ActivityLog,
   type AllocationInput,
@@ -33,11 +26,43 @@ import {
 } from "./api/client";
 import { AllocationSetup } from "./components/AllocationSetup";
 import { MarketPanel } from "./components/MarketPanel";
+import { PortfolioChart } from "./components/PortfolioChart";
 import { RebalancePanels } from "./components/RebalancePanels";
 import { formatMoney, remainingCyclesInMonth } from "./lib/cycles";
 
 const PORTFOLIO_ID = 1;
 type TabKey = "overview" | "market" | "allocations";
+
+const LOG_META: Record<
+  string,
+  { label: string; style: string; icon: typeof Zap }
+> = {
+  FULL_REBALANCE: {
+    label: "Rebalanceo Completo",
+    style: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    icon: ArrowRightLeft,
+  },
+  SMART_REBALANCE: {
+    label: "Rebalanceo Smart",
+    style: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    icon: Zap,
+  },
+  WALLET_UPDATE: {
+    label: "Billetera",
+    style: "bg-sky-50 text-sky-700 border-sky-200",
+    icon: Wallet,
+  },
+  ALLOCATION_UPDATE: {
+    label: "Asignación",
+    style: "bg-violet-50 text-violet-700 border-violet-200",
+    icon: PieChart,
+  },
+  SMART_CONFIG_UPDATE: {
+    label: "Config Smart",
+    style: "bg-amber-50 text-amber-700 border-amber-200",
+    icon: Settings2,
+  },
+};
 
 function seedSeries(price: number) {
   const factors = [0.94, 0.96, 0.95, 0.98, 0.99, 1.0];
@@ -133,17 +158,17 @@ export default function App() {
   const { enabled: smartEnabled, frequency } = summary.portfolio.smartConfig;
   const cycles = remainingCyclesInMonth(frequency);
 
-  const chartData = allocations.map((a) => ({
-    Acción: a.stock.symbol,
-    "Actual (%)": Number(
-      (Number(summary.currentWeights[a.stock.symbol] ?? 0) * 100).toFixed(2),
-    ),
-    "Objetivo (%)": Number((Number(a.targetWeight) * 100).toFixed(2)),
-  }));
-
   const handlePriceUpdate = (symbol: string, price: string) =>
     runAction(async () => {
       await updateStockPrice(symbol, price);
+      await loadAll(frequency);
+    });
+
+  const handleSimulateMarket = (updates: { symbol: string; price: string }[]) =>
+    runAction(async () => {
+      await Promise.all(
+        updates.map((u) => updateStockPrice(u.symbol, u.price)),
+      );
       await loadAll(frequency);
     });
 
@@ -301,61 +326,24 @@ export default function App() {
                     Tu portafolio aún no tiene asignaciones
                   </h2>
                   <p className="text-sm text-slate-500">
-                    Configura tus acciones y porcentajes objetivo para comenzar
-                    a rebalancear.
+                    Configura tus porcentajes objetivo para comenzar a
+                    rebalancear.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setTab("allocations")}
-                  className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                  className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 cursor-pointer"
                 >
                   Configurar Asignaciones
                 </button>
               </div>
             ) : (
-              <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-                <h2 className="text-base font-semibold text-slate-900">
-                  Distribución Actual vs. Objetivo (%)
-                </h2>
-                <p className="text-xs text-slate-500 mb-4">
-                  Peso real de tus posiciones frente a la meta configurada.
-                </p>
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis
-                        dataKey="Acción"
-                        tick={{ fontSize: 12, fill: "#475569" }}
-                      />
-                      <YAxis
-                        tick={{ fontSize: 12, fill: "#475569" }}
-                        unit="%"
-                      />
-                      <Tooltip
-                        formatter={(v: number) => `${v}%`}
-                        contentStyle={{
-                          borderRadius: "0.75rem",
-                          border: "1px solid #e2e8f0",
-                          fontSize: "12px",
-                        }}
-                      />
-                      <Legend />
-                      <Bar
-                        dataKey="Actual (%)"
-                        fill="#4f46e5"
-                        radius={[6, 6, 0, 0]}
-                      />
-                      <Bar
-                        dataKey="Objetivo (%)"
-                        fill="#10b981"
-                        radius={[6, 6, 0, 0]}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </section>
+              <PortfolioChart
+                allocations={allocations}
+                currentWeights={summary.currentWeights}
+                totalValue={summary.totalValue}
+              />
             )}
 
             <RebalancePanels
@@ -372,7 +360,7 @@ export default function App() {
             />
 
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
-              <h2 className="text-base font-semibold text-slate-900 mb-2">
+              <h2 className="text-base font-semibold text-slate-900 mb-3">
                 Actividad Reciente
               </h2>
               {logs.length === 0 ? (
@@ -381,17 +369,30 @@ export default function App() {
                 </p>
               ) : (
                 <ul className="divide-y divide-slate-100 text-sm">
-                  {logs.slice(0, 6).map((l) => (
-                    <li
-                      key={l.id}
-                      className="py-2.5 flex items-center justify-between gap-4"
-                    >
-                      <span className="text-slate-700">{l.summary}</span>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 shrink-0">
-                        {l.actionType}
-                      </span>
-                    </li>
-                  ))}
+                  {logs.slice(0, 6).map((l) => {
+                    const meta = LOG_META[l.actionType] ?? {
+                      label: l.actionType,
+                      style: "bg-slate-100 text-slate-600 border-slate-200",
+                      icon: Activity,
+                    };
+                    const Icon = meta.icon;
+                    return (
+                      <li
+                        key={l.id}
+                        className="py-2.5 flex items-center justify-between gap-4"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold shrink-0 ${meta.style}`}
+                          >
+                            <Icon className="w-3 h-3" />
+                            {meta.label}
+                          </span>
+                          <span className="text-slate-700">{l.summary}</span>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
@@ -404,6 +405,7 @@ export default function App() {
             priceHistory={priceHistory}
             busy={busy}
             onUpdatePrice={handlePriceUpdate}
+            onSimulateMarket={handleSimulateMarket}
           />
         )}
 

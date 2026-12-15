@@ -69,12 +69,12 @@ describe("App dashboard", () => {
     });
   });
 
-  it("switches tabs, toggles Smart Rebalance, simulates +15%, and executes rebalances", async () => {
+  it("switches tabs, toggles Smart Rebalance, simulates market prices, and executes rebalances", async () => {
     render(<App />);
 
-    expect(await screen.findByText("$10,000.00")).toBeInTheDocument();
+    const totals = await screen.findAllByText("$10,000.00");
+    expect(totals.length).toBeGreaterThanOrEqual(1);
 
-    // Toggle Smart Rebalance ON/OFF switch
     fireEvent.click(
       screen.getByRole("switch", { name: "Activar Rebalanceo Smart" }),
     );
@@ -82,7 +82,6 @@ describe("App dashboard", () => {
       expect(client.updateSmartConfig).toHaveBeenCalledWith(1, false, "weekly");
     });
 
-    // Execute Full & Smart rebalances
     fireEvent.click(
       screen.getByRole("button", { name: "Ejecutar Rebalanceo" }),
     );
@@ -103,7 +102,7 @@ describe("App dashboard", () => {
       );
     });
 
-    // Switch to Market tab and trigger +15%
+    // Switch to Market tab and test both +15% and random market simulation
     fireEvent.click(screen.getByRole("tab", { name: "Mercado" }));
     const plus15Buttons = await screen.findAllByRole("button", {
       name: "+15%",
@@ -111,6 +110,14 @@ describe("App dashboard", () => {
     fireEvent.click(plus15Buttons[0]);
     await waitFor(() => {
       expect(client.updateStockPrice).toHaveBeenCalledWith("META", "287.50");
+    });
+
+    vi.mocked(client.updateStockPrice).mockClear();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Simular jornada de mercado" }),
+    );
+    await waitFor(() => {
+      expect(client.updateStockPrice).toHaveBeenCalledTimes(2);
     });
   });
 });

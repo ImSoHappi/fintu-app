@@ -1,4 +1,4 @@
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { Shuffle, TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import {
   Area,
@@ -17,6 +17,9 @@ interface MarketPanelProps {
   priceHistory: Record<string, { label: string; price: number }[]>;
   busy: boolean;
   onUpdatePrice: (symbol: string, price: string) => Promise<void>;
+  onSimulateMarket: (
+    updates: { symbol: string; price: string }[],
+  ) => Promise<void>;
 }
 
 export function MarketPanel({
@@ -24,6 +27,7 @@ export function MarketPanel({
   priceHistory,
   busy,
   onUpdatePrice,
+  onSimulateMarket,
 }: MarketPanelProps) {
   const [selected, setSelected] = useState<string>(stocks[0]?.symbol ?? "META");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -42,25 +46,51 @@ export function MarketPanel({
     onUpdatePrice(s.symbol, next);
   };
 
+  const handleRandomMarket = () => {
+    const nextDrafts: Record<string, string> = {};
+    const updates = stocks.map((s) => {
+      // Random daily move between -12% and +12%
+      const pctMove = Math.random() * 0.24 - 0.12;
+      const nextPrice = Math.max(0.01, Number(s.price) * (1 + pctMove)).toFixed(
+        2,
+      );
+      nextDrafts[s.symbol] = nextPrice;
+      return { symbol: s.symbol, price: nextPrice };
+    });
+    setDrafts((prev) => ({ ...prev, ...nextDrafts }));
+    onSimulateMarket(updates);
+  };
+
   return (
     <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
             Mercado y Evolución de Precios
           </h2>
           <p className="text-sm text-slate-500">
-            Selecciona una acción para ver su evolución y simula movimientos
-            diarios de precio.
+            Edita precios manualmente o simula una jornada aleatoria para probar
+            tus rebalanceos.
           </p>
         </div>
-        {activeStock && (
-          <div className="flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
-            <span>{activeStock.symbol}</span>
-            <span>·</span>
-            <span>{formatMoney(activeStock.price)}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          {activeStock && (
+            <div className="hidden sm:flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700">
+              <span>{activeStock.symbol}</span>
+              <span>·</span>
+              <span>{formatMoney(activeStock.price)}</span>
+            </div>
+          )}
+          <button
+            type="button"
+            disabled={busy || stocks.length === 0}
+            onClick={handleRandomMarket}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+          >
+            <Shuffle className="w-3.5 h-3.5" />
+            Simular jornada de mercado
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

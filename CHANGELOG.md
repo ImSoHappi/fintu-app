@@ -4,6 +4,16 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.10.0] - 2026-12-15 — [UX]
+
+### Added
+- Componente `PortfolioChart.tsx` con gráfico Donut + barras de seguimiento **Actual vs. Meta** en dólares y porcentaje.
+- Botón **Simular jornada de mercado** en `MarketPanel.tsx` para variar aleatoriamente los precios en BD.
+- Badges e íconos con color por tipo de evento en **Actividad Reciente**.
+
+### Changed
+- Simplificado `AllocationSetup.tsx` para configurar únicamente el porcentaje objetivo por acción (sin pedir títulos).
+
 ## [0.9.1] - 2026-12-15 — [UI]
 
 ### Added
