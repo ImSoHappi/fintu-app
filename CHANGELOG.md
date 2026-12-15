@@ -4,6 +4,12 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.8.0] - 2026-12-15 — [REDESIGN]
+
+### Changed
+- Actualizado `web/` a **Vite 6** + **Tailwind CSS v4** (configuración CSS-first sin `tailwind.config.js` ni `postcss.config.js`).
+- Rediseño UX/UI de **Fintu**: identidad visual índigo/esmeralda, eliminación de Desvío Máximo, nueva sección **Mercado y Evolución de Precios** (`AreaChart` + controles diarios), editor de asignación objetivo con ejemplo 40/60 y centro de rebalanceo diferenciado.
+
 ## [0.7.1] - 2026-12-15 — [REFACTOR]
 
 ### Changed

@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Text, Title } from "@tremor/react";
+import { ArrowRightLeft, Zap } from "lucide-react";
 import type { Frequency, Order } from "../api/client";
 import { formatMoney } from "../lib/cycles";
 
@@ -13,10 +13,11 @@ interface RebalancePanelsProps {
   onExecute: (mode: "full" | "smart") => Promise<void>;
 }
 
-const badgeColor = (action: Order["action"]) => {
-  if (action === "BUY") return "emerald";
-  if (action === "SELL") return "rose";
-  return "slate";
+const badgeStyle = (action: Order["action"]) => {
+  if (action === "BUY")
+    return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (action === "SELL") return "bg-rose-50 text-rose-700 border-rose-200";
+  return "bg-slate-100 text-slate-600 border-slate-200";
 };
 
 function OrderList({
@@ -24,22 +25,32 @@ function OrderList({
   emptyText,
 }: { orders: Order[]; emptyText: string }) {
   if (orders.length === 0) {
-    return <Text className="py-3 text-slate-500">{emptyText}</Text>;
+    return (
+      <p className="py-5 text-sm text-slate-400 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 my-4">
+        {emptyText}
+      </p>
+    );
   }
   return (
-    <ul className="divide-y divide-slate-100 my-3">
+    <ul className="divide-y divide-slate-100 my-4">
       {orders.map((o) => (
         <li
           key={o.symbol}
-          className="py-2 flex items-center justify-between text-sm"
+          className="py-2.5 flex items-center justify-between text-sm"
         >
-          <div className="flex items-center gap-2">
-            <Badge color={badgeColor(o.action)}>{o.action}</Badge>
-            <span className="font-medium">{o.symbol}</span>
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${badgeStyle(o.action)}`}
+            >
+              {o.action}
+            </span>
+            <span className="font-semibold text-slate-900">{o.symbol}</span>
           </div>
           <div className="text-right">
-            <span className="font-semibold">{formatMoney(o.amount)}</span>
-            <span className="text-xs text-slate-500 ml-2">
+            <span className="font-semibold text-slate-900">
+              {formatMoney(o.amount)}
+            </span>
+            <span className="text-xs text-slate-400 ml-2">
               ({Number(o.shares).toFixed(4)} acc.)
             </span>
           </div>
@@ -62,61 +73,89 @@ export function RebalancePanels({
   const hasWallet = Number(walletBalance) > 0;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <Card>
-        <Title>Rebalanceo Completo</Title>
-        <Text>
-          Compra y vende posiciones para volver exactamente al objetivo.
-        </Text>
-        <OrderList orders={fullPreview} emptyText="Sin órdenes pendientes." />
-        <Button
+    <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 flex flex-col justify-between">
+        <div>
+          <div className="flex items-center gap-2.5 mb-1">
+            <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600">
+              <ArrowRightLeft className="w-4 h-4" />
+            </div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              Rebalanceo Completo
+            </h2>
+          </div>
+          <p className="text-sm text-slate-500">
+            Compra y vende posiciones para volver exactamente a tu meta.
+          </p>
+          <OrderList
+            orders={fullPreview}
+            emptyText="Guarda tus asignaciones arriba para calcular las órdenes."
+          />
+        </div>
+        <button
+          type="button"
           onClick={() => onExecute("full")}
           disabled={busy || fullPreview.length === 0}
+          className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-40 transition-colors"
         >
           Ejecutar Rebalanceo
-        </Button>
-      </Card>
+        </button>
+      </div>
 
-      <Card>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <Title>Rebalanceo Smart (Solo Compra)</Title>
-            <Text>
-              Asigna saldo disponible a acciones subponderadas (
-              {remainingCycles} ciclo{remainingCycles > 1 ? "s" : ""} restante
-              {remainingCycles > 1 ? "s" : ""} en el mes).
-            </Text>
+      <div className="bg-white rounded-2xl border border-emerald-200 shadow-xs p-6 flex flex-col justify-between">
+        <div>
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                <Zap className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">
+                  Rebalanceo Smart
+                </h2>
+                <p className="text-xs text-emerald-700 font-medium">
+                  Solo compra · {remainingCycles} ciclo
+                  {remainingCycles > 1 ? "s" : ""} restante
+                  {remainingCycles > 1 ? "s" : ""} en el mes
+                </p>
+              </div>
+            </div>
+            <select
+              aria-label="Frecuencia Smart"
+              value={frequency}
+              onChange={(e) => onFrequencyChange(e.target.value as Frequency)}
+              disabled={busy}
+              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50"
+            >
+              <option value="weekly">Semanal (Lunes)</option>
+              <option value="biweekly">Quincenal</option>
+              <option value="monthly">Mensual</option>
+            </select>
           </div>
-          <select
-            aria-label="Frecuencia Smart"
-            value={frequency}
-            onChange={(e) => onFrequencyChange(e.target.value as Frequency)}
-            disabled={busy}
-            className="rounded border px-2 py-1 text-sm bg-white"
-          >
-            <option value="weekly">Semanal (Lunes)</option>
-            <option value="biweekly">Quincenal</option>
-            <option value="monthly">Mensual</option>
-          </select>
+
+          <p className="text-sm text-slate-500 mt-1">
+            Invierte el saldo de tu billetera en acciones subponderadas sin
+            vender.
+          </p>
+
+          <OrderList
+            orders={smartPreview}
+            emptyText={
+              hasWallet
+                ? "Configura tus asignaciones arriba para previsualizar el ciclo."
+                : "Agrega saldo en tu billetera arriba para activar el Rebalanceo Smart."
+            }
+          />
         </div>
-
-        <OrderList
-          orders={smartPreview}
-          emptyText={
-            hasWallet
-              ? "Sin órdenes calculadas."
-              : "Agrega saldo en tu billetera para previsualizar el ciclo Smart."
-          }
-        />
-
-        <Button
-          color="emerald"
+        <button
+          type="button"
           onClick={() => onExecute("smart")}
           disabled={busy || !hasWallet || smartPreview.length === 0}
+          className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-40 transition-colors"
         >
           Ejecutar Ciclo Smart
-        </Button>
-      </Card>
-    </div>
+        </button>
+      </div>
+    </section>
   );
 }

@@ -68,11 +68,11 @@ describe("App dashboard", () => {
     });
   });
 
-  it("renders KPIs, holdings, and triggers price simulation and rebalances", async () => {
+  it("renders total value, triggers +15% price simulation, and executes both rebalances", async () => {
     render(<App />);
 
     expect(await screen.findByText("$10,000.00")).toBeInTheDocument();
-    expect(screen.getByText("10.00%")).toBeInTheDocument();
+    expect(screen.queryByText("Desvío Máximo")).not.toBeInTheDocument();
 
     const plus15Buttons = screen.getAllByRole("button", { name: "+15%" });
     fireEvent.click(plus15Buttons[0]);
