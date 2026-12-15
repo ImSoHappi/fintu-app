@@ -10,8 +10,9 @@ import (
 	"time"
 
 	"github.com/ImSoHappi/fintu-app/api/internal/config"
+	httpapi "github.com/ImSoHappi/fintu-app/api/internal/http"
 	"github.com/ImSoHappi/fintu-app/api/internal/portfolio"
-	"github.com/ImSoHappi/fintu-app/api/internal/server"
+	"github.com/ImSoHappi/fintu-app/api/internal/repository/postgres"
 	"github.com/ImSoHappi/fintu-app/api/internal/stock"
 )
 
@@ -27,18 +28,13 @@ func main() {
 	}
 	defer pool.Close()
 
-	stockRepo := stock.NewPostgresRepo(pool)
-	portfolioRepo := portfolio.NewPostgresRepo(pool)
+	stockRepo := postgres.NewStockRepo(pool)
+	portfolioRepo := postgres.NewPortfolioRepo(pool)
 
 	stockSvc := stock.NewService(stockRepo)
 	portfolioSvc := portfolio.NewService(portfolioRepo, stockRepo)
 
-	router := server.NewRouter(
-		stock.NewHandler(stockSvc),
-		portfolio.NewHandler(portfolioSvc),
-		cfg.CORSOrigin,
-	)
-
+	router := httpapi.NewRouter(stockSvc, portfolioSvc, cfg.CORSOrigin)
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           router,

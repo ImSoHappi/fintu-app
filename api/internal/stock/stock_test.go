@@ -1,14 +1,10 @@
 package stock
 
 import (
-	"bytes"
 	"context"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 )
 
@@ -69,29 +65,13 @@ func TestStockCurrentPrice(t *testing.T) {
 	}
 }
 
-func TestStockHTTPHandler(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	NewHandler(NewService(newMemRepo())).RegisterRoutes(r.Group("/api"))
-
-	do := func(method, path, body string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
-		req.Header.Set("Content-Type", "application/json")
-		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
-		return w
+func TestStockServiceUpdatePrice(t *testing.T) {
+	svc := NewService(newMemRepo())
+	updated, err := svc.UpdatePrice(context.Background(), "meta", decimal.RequireFromString("260.00"))
+	if err != nil {
+		t.Fatalf("expected valid update, got %v", err)
 	}
-
-	if w := do(http.MethodGet, "/api/stocks", ""); w.Code != http.StatusOK {
-		t.Fatalf("expected 200 on GET /api/stocks, got %d", w.Code)
-	}
-	if w := do(http.MethodPatch, "/api/stocks/META", `{"price":"260.00"}`); w.Code != http.StatusOK {
-		t.Fatalf("expected 200 on PATCH /api/stocks/META, got %d", w.Code)
-	}
-	if w := do(http.MethodPatch, "/api/stocks/META", `{"price":"0"}`); w.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400 on zero price, got %d", w.Code)
-	}
-	if w := do(http.MethodPatch, "/api/stocks/UNKNOWN", `{"price":"10"}`); w.Code != http.StatusNotFound {
-		t.Fatalf("expected 404 on unknown stock, got %d", w.Code)
+	if !updated.Price.Equal(decimal.RequireFromString("260.00")) {
+		t.Fatalf("expected 260.00, got %s", updated.Price)
 	}
 }

@@ -1,9 +1,10 @@
-package stock
+package httpapi
 
 import (
 	"errors"
 	"net/http"
 
+	"github.com/ImSoHappi/fintu-app/api/internal/stock"
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 )
@@ -12,23 +13,17 @@ type updatePriceRequest struct {
 	Price string `json:"price" binding:"required"`
 }
 
-// Handler exposes HTTP endpoints for the stock resource.
-type Handler struct {
-	svc *Service
+// StockHandler exposes HTTP endpoints for the stock resource.
+type StockHandler struct {
+	svc *stock.Service
 }
 
-// NewHandler constructs a stock Handler.
-func NewHandler(svc *Service) *Handler {
-	return &Handler{svc: svc}
+// NewStockHandler constructs a StockHandler.
+func NewStockHandler(svc *stock.Service) *StockHandler {
+	return &StockHandler{svc: svc}
 }
 
-// RegisterRoutes mounts stock routes under the provided router group.
-func (h *Handler) RegisterRoutes(rg *gin.RouterGroup) {
-	rg.GET("/stocks", h.list)
-	rg.PATCH("/stocks/:symbol", h.updatePrice)
-}
-
-func (h *Handler) list(c *gin.Context) {
+func (h *StockHandler) list(c *gin.Context) {
 	stocks, err := h.svc.List(c.Request.Context())
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
@@ -37,7 +32,7 @@ func (h *Handler) list(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"stocks": stocks})
 }
 
-func (h *Handler) updatePrice(c *gin.Context) {
+func (h *StockHandler) updatePrice(c *gin.Context) {
 	var req updatePriceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "price is required"})
@@ -53,9 +48,9 @@ func (h *Handler) updatePrice(c *gin.Context) {
 	updated, err := h.svc.UpdatePrice(c.Request.Context(), c.Param("symbol"), price)
 	if err != nil {
 		switch {
-		case errors.Is(err, ErrNotFound):
+		case errors.Is(err, stock.ErrNotFound):
 			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-		case errors.Is(err, ErrInvalidPrice):
+		case errors.Is(err, stock.ErrInvalidPrice):
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})

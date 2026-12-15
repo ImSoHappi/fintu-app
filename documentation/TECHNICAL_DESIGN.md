@@ -14,9 +14,10 @@ fintu-app/
 │   ├── migrations/              # Scripts SQL iniciales (schema + seed)
 │   ├── internal/
 │   │   ├── config/              # Configuración y conexión DB
-│   │   ├── stock/               # Feature Stock: modelo, servicio, postgres, handler, tests
-│   │   ├── portfolio/           # Feature Portfolio: modelo, rebalanceo, servicio, postgres, handler, tests
-│   │   └── server/              # Router Gin, CORS y /health
+│   │   ├── http/                # Handlers HTTP con Gin y router
+│   │   ├── stock/               # Feature Stock: modelo, puerto Repository, servicio y tests
+│   │   ├── portfolio/           # Feature Portfolio: modelo, rebalanceo, puerto Repository, servicio y tests
+│   │   └── repository/postgres/ # Queries SQL y persistencia PostgreSQL
 │   ├── .golangci.yml            # Reglas de estilo, complejidad, código muerto y nilness
 │   └── Dockerfile
 ├── web/                         # Frontend en React + TypeScript + Tremor

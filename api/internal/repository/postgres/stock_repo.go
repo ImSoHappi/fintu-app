@@ -1,27 +1,28 @@
-package stock
+package postgres
 
 import (
 	"context"
 	"errors"
 	"fmt"
 
+	"github.com/ImSoHappi/fintu-app/api/internal/stock"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/shopspring/decimal"
 )
 
-// PostgresRepo implements Repository backed by PostgreSQL.
-type PostgresRepo struct {
+// StockRepo implements stock.Repository backed by PostgreSQL.
+type StockRepo struct {
 	pool *pgxpool.Pool
 }
 
-// NewPostgresRepo constructs a PostgreSQL stock repository.
-func NewPostgresRepo(pool *pgxpool.Pool) *PostgresRepo {
-	return &PostgresRepo{pool: pool}
+// NewStockRepo constructs a PostgreSQL stock repository.
+func NewStockRepo(pool *pgxpool.Pool) *StockRepo {
+	return &StockRepo{pool: pool}
 }
 
 // List returns all stocks in the catalog ordered by symbol.
-func (r *PostgresRepo) List(ctx context.Context) ([]Stock, error) {
+func (r *StockRepo) List(ctx context.Context) ([]stock.Stock, error) {
 	const query = `
 		SELECT id, symbol, name, current_price::text
 		FROM stocks
@@ -33,9 +34,9 @@ func (r *PostgresRepo) List(ctx context.Context) ([]Stock, error) {
 	}
 	defer rows.Close()
 
-	var stocks []Stock
+	var stocks []stock.Stock
 	for rows.Next() {
-		var s Stock
+		var s stock.Stock
 		var priceStr string
 		if err := rows.Scan(&s.ID, &s.Symbol, &s.Name, &priceStr); err != nil {
 			return nil, fmt.Errorf("scan stock: %w", err)
@@ -54,17 +55,17 @@ func (r *PostgresRepo) List(ctx context.Context) ([]Stock, error) {
 }
 
 // GetBySymbol fetches a single stock by its ticker symbol.
-func (r *PostgresRepo) GetBySymbol(ctx context.Context, symbol string) (*Stock, error) {
+func (r *StockRepo) GetBySymbol(ctx context.Context, symbol string) (*stock.Stock, error) {
 	const query = `
 		SELECT id, symbol, name, current_price::text
 		FROM stocks
 		WHERE symbol = $1`
 
-	var s Stock
+	var s stock.Stock
 	var priceStr string
 	err := r.pool.QueryRow(ctx, query, symbol).Scan(&s.ID, &s.Symbol, &s.Name, &priceStr)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNotFound
+		return nil, stock.ErrNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get stock %s: %w", symbol, err)
@@ -78,18 +79,18 @@ func (r *PostgresRepo) GetBySymbol(ctx context.Context, symbol string) (*Stock, 
 }
 
 // UpdatePrice persists a validated price update for a stock symbol.
-func (r *PostgresRepo) UpdatePrice(ctx context.Context, symbol string, price decimal.Decimal) error {
+func (r *StockRepo) UpdatePrice(ctx context.Context, symbol string, price decimal.Decimal) error {
 	const query = `
 		UPDATE stocks
 		SET current_price = $1, updated_at = NOW()
 		WHERE symbol = $2`
 
-	tag, err := r.pool.Exec(ctx, query, price.StringFixed(PriceScale), symbol)
+	tag, err := r.pool.Exec(ctx, query, price.StringFixed(stock.PriceScale), symbol)
 	if err != nil {
 		return fmt.Errorf("update stock price %s: %w", symbol, err)
 	}
 	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+		return stock.ErrNotFound
 	}
 	return nil
 }

@@ -4,6 +4,11 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.7.1] - 2026-12-15 — [REFACTOR]
+
+### Changed
+- Separada la capa HTTP (`internal/http/`) y la persistencia SQL (`internal/repository/postgres/`) de los paquetes de negocio (`internal/stock/`, `internal/portfolio/`).
+
 ## [0.7.0] - 2026-12-15 — [TASK-06]
 
 ### Added

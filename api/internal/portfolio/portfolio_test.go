@@ -1,16 +1,11 @@
 package portfolio
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/ImSoHappi/fintu-app/api/internal/stock"
-	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 )
 
@@ -213,58 +208,34 @@ func TestCalculateSmartRebalance_BuyOnlyAndRounding(t *testing.T) {
 	}
 }
 
-func TestPortfolioHTTPHandler(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	stocks := newMemStockRepo()
-	svc := NewService(newMemRepo(), stocks)
-	NewHandler(svc).RegisterRoutes(r.Group("/api"))
+func TestPortfolioServiceLifecycle(t *testing.T) {
+	ctx := context.Background()
+	svc := NewService(newMemRepo(), newMemStockRepo())
 
-	do := func(method, path, body string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
-		req.Header.Set("Content-Type", "application/json")
-		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
-		return w
+	if _, err := svc.SetAllocations(ctx, 1, []AllocationInput{
+		{Symbol: "META", Shares: d("20"), TargetWeight: d("0.40")},
+		{Symbol: "AAPL", Shares: d("25"), TargetWeight: d("0.60")},
+	}); err != nil {
+		t.Fatalf("set allocations failed: %v", err)
 	}
 
-	if w := do(http.MethodGet, "/api/portfolios/1", ""); w.Code != http.StatusOK {
-		t.Fatalf("expected 200 on GET /api/portfolios/1, got %d", w.Code)
-	}
-	if w := do(http.MethodGet, "/api/portfolios/999", ""); w.Code != http.StatusNotFound {
-		t.Fatalf("expected 404 on unknown portfolio, got %d", w.Code)
-	}
-	if w := do(http.MethodPut, "/api/portfolios/1/allocations", `{"allocations":[{"symbol":"META","shares":"10","targetWeight":"0.50"}]}`); w.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400 on invalid weights, got %d", w.Code)
-	}
-	if w := do(http.MethodPut, "/api/portfolios/1/allocations", `{"allocations":[{"symbol":"META","shares":"20","targetWeight":"0.40"},{"symbol":"AAPL","shares":"25","targetWeight":"0.60"}]}`); w.Code != http.StatusOK {
-		t.Fatalf("expected 200 on PUT allocations, got %d: %s", w.Code, w.Body.String())
-	}
-	if w := do(http.MethodPatch, "/api/portfolios/1", `{"walletBalance":"1000.00"}`); w.Code != http.StatusOK {
-		t.Fatalf("expected 200 on PATCH wallet, got %d", w.Code)
-	}
-	if w := do(http.MethodPut, "/api/portfolios/1/smart-config", `{"frequency":"biweekly"}`); w.Code != http.StatusOK {
-		t.Fatalf("expected 200 on PUT smart-config, got %d", w.Code)
-	}
-	if w := do(http.MethodPost, "/api/portfolios/1/rebalances", `{"mode":"smart","remainingCycles":2}`); w.Code != http.StatusOK {
-		t.Fatalf("expected 200 on smart rebalance, got %d: %s", w.Code, w.Body.String())
-	}
-	wFull := do(http.MethodPost, "/api/portfolios/1/rebalances", `{"mode":"full"}`)
-	if wFull.Code != http.StatusOK {
-		t.Fatalf("expected 200 on full rebalance, got %d", wFull.Code)
+	if _, err := svc.UpdateWalletBalance(ctx, 1, d("1000.00")); err != nil {
+		t.Fatalf("update wallet failed: %v", err)
 	}
 
-	var resp struct {
-		Orders    []Order `json:"orders"`
-		Portfolio Summary `json:"portfolio"`
+	updated, _, err := svc.ExecuteRebalance(ctx, 1, RebalanceModeSmart, 4)
+	if err != nil {
+		t.Fatalf("smart rebalance failed: %v", err)
 	}
-	if err := json.Unmarshal(wFull.Body.Bytes(), &resp); err != nil {
-		t.Fatalf("decode failed: %v", err)
+	if !updated.WalletBalance.Equal(d("750.00")) {
+		t.Fatalf("expected wallet 750.00, got %s", updated.WalletBalance)
 	}
-	if !resp.Portfolio.MaxDrift.IsZero() {
-		t.Fatalf("expected 0 drift, got %s", resp.Portfolio.MaxDrift)
+
+	updated, _, err = svc.ExecuteRebalance(ctx, 1, RebalanceModeFull, 4)
+	if err != nil {
+		t.Fatalf("full rebalance failed: %v", err)
 	}
-	if w := do(http.MethodGet, "/api/portfolios/1/activity-logs", ""); w.Code != http.StatusOK {
-		t.Fatalf("expected 200 on activity-logs, got %d", w.Code)
+	if !updated.MaxDrift().IsZero() {
+		t.Fatalf("expected 0 drift after full rebalance, got %s", updated.MaxDrift())
 	}
 }

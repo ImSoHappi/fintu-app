@@ -1,38 +1,39 @@
-package portfolio
+package postgres
 
 import (
 	"context"
 	"errors"
 	"fmt"
 
+	"github.com/ImSoHappi/fintu-app/api/internal/portfolio"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/shopspring/decimal"
 )
 
-// PostgresRepo implements Repository backed by PostgreSQL.
-type PostgresRepo struct {
+// PortfolioRepo implements portfolio.Repository backed by PostgreSQL.
+type PortfolioRepo struct {
 	pool *pgxpool.Pool
 }
 
-// NewPostgresRepo constructs a PostgreSQL portfolio repository.
-func NewPostgresRepo(pool *pgxpool.Pool) *PostgresRepo {
-	return &PostgresRepo{pool: pool}
+// NewPortfolioRepo constructs a PostgreSQL portfolio repository.
+func NewPortfolioRepo(pool *pgxpool.Pool) *PortfolioRepo {
+	return &PortfolioRepo{pool: pool}
 }
 
 // GetByID loads a portfolio, its smart config, and its stock allocations.
-func (r *PostgresRepo) GetByID(ctx context.Context, id int64) (*Portfolio, error) {
+func (r *PortfolioRepo) GetByID(ctx context.Context, id int64) (*portfolio.Portfolio, error) {
 	const portfolioQuery = `
 		SELECT p.id, p.name, p.wallet_balance::text, COALESCE(sc.frequency, 'weekly')
 		FROM portfolios p
 		LEFT JOIN smart_configs sc ON sc.portfolio_id = p.id
 		WHERE p.id = $1`
 
-	var p Portfolio
+	var p portfolio.Portfolio
 	var walletStr, freqStr string
 	err := r.pool.QueryRow(ctx, portfolioQuery, id).Scan(&p.ID, &p.Name, &walletStr, &freqStr)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNotFound
+		return nil, portfolio.ErrNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get portfolio %d: %w", id, err)
@@ -43,7 +44,7 @@ func (r *PostgresRepo) GetByID(ctx context.Context, id int64) (*Portfolio, error
 		return nil, fmt.Errorf("parse wallet balance %q: %w", walletStr, err)
 	}
 	p.WalletBalance = wallet
-	p.SmartConfig = SmartConfig{Frequency: Frequency(freqStr)}
+	p.SmartConfig = portfolio.SmartConfig{Frequency: portfolio.Frequency(freqStr)}
 
 	const allocQuery = `
 		SELECT s.id, s.symbol, s.name, s.current_price::text, pa.shares::text, pa.target_weight::text
@@ -59,7 +60,7 @@ func (r *PostgresRepo) GetByID(ctx context.Context, id int64) (*Portfolio, error
 	defer rows.Close()
 
 	for rows.Next() {
-		var alloc Allocation
+		var alloc portfolio.Allocation
 		var priceStr, sharesStr, weightStr string
 		if err := rows.Scan(
 			&alloc.Stock.ID,
@@ -90,24 +91,24 @@ func (r *PostgresRepo) GetByID(ctx context.Context, id int64) (*Portfolio, error
 }
 
 // UpdateWalletBalance updates the available cash balance in the portfolio wallet.
-func (r *PostgresRepo) UpdateWalletBalance(ctx context.Context, id int64, walletBalance decimal.Decimal) error {
+func (r *PortfolioRepo) UpdateWalletBalance(ctx context.Context, id int64, walletBalance decimal.Decimal) error {
 	const query = `
 		UPDATE portfolios
 		SET wallet_balance = $1, updated_at = NOW()
 		WHERE id = $2`
 
-	tag, err := r.pool.Exec(ctx, query, walletBalance.StringFixed(MoneyScale), id)
+	tag, err := r.pool.Exec(ctx, query, walletBalance.StringFixed(portfolio.MoneyScale), id)
 	if err != nil {
 		return fmt.Errorf("update wallet balance: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+		return portfolio.ErrNotFound
 	}
 	return nil
 }
 
 // ReplaceAllocations atomically replaces target weights and share holdings for a portfolio.
-func (r *PostgresRepo) ReplaceAllocations(ctx context.Context, portfolioID int64, allocations []Allocation) error {
+func (r *PortfolioRepo) ReplaceAllocations(ctx context.Context, portfolioID int64, allocations []portfolio.Allocation) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin replace allocations tx: %w", err)
@@ -128,8 +129,8 @@ func (r *PostgresRepo) ReplaceAllocations(ctx context.Context, portfolioID int64
 			insertQuery,
 			portfolioID,
 			alloc.Stock.ID,
-			alloc.Shares.StringFixed(ShareScale),
-			alloc.TargetWeight.StringFixed(WeightScale),
+			alloc.Shares.StringFixed(portfolio.ShareScale),
+			alloc.TargetWeight.StringFixed(portfolio.WeightScale),
 		); err != nil {
 			return fmt.Errorf("insert allocation %s: %w", alloc.Stock.Symbol, err)
 		}
@@ -142,7 +143,7 @@ func (r *PostgresRepo) ReplaceAllocations(ctx context.Context, portfolioID int64
 }
 
 // UpdateSmartConfig upserts the Smart Rebalance frequency for a portfolio.
-func (r *PostgresRepo) UpdateSmartConfig(ctx context.Context, portfolioID int64, frequency Frequency) error {
+func (r *PortfolioRepo) UpdateSmartConfig(ctx context.Context, portfolioID int64, frequency portfolio.Frequency) error {
 	const query = `
 		INSERT INTO smart_configs (portfolio_id, frequency, updated_at)
 		VALUES ($1, $2, NOW())
@@ -156,7 +157,7 @@ func (r *PostgresRepo) UpdateSmartConfig(ctx context.Context, portfolioID int64,
 }
 
 // SaveRebalanceState atomically persists updated shares, wallet balance, and an activity log entry.
-func (r *PostgresRepo) SaveRebalanceState(ctx context.Context, p *Portfolio, logEntry ActivityLog) error {
+func (r *PortfolioRepo) SaveRebalanceState(ctx context.Context, p *portfolio.Portfolio, logEntry portfolio.ActivityLog) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin rebalance tx: %w", err)
@@ -168,7 +169,7 @@ func (r *PostgresRepo) SaveRebalanceState(ctx context.Context, p *Portfolio, log
 		SET wallet_balance = $1, updated_at = NOW()
 		WHERE id = $2`
 
-	if _, err := tx.Exec(ctx, updateWallet, p.WalletBalance.StringFixed(MoneyScale), p.ID); err != nil {
+	if _, err := tx.Exec(ctx, updateWallet, p.WalletBalance.StringFixed(portfolio.MoneyScale), p.ID); err != nil {
 		return fmt.Errorf("update portfolio wallet: %w", err)
 	}
 
@@ -181,7 +182,7 @@ func (r *PostgresRepo) SaveRebalanceState(ctx context.Context, p *Portfolio, log
 		if _, err := tx.Exec(
 			ctx,
 			updateShares,
-			alloc.Shares.StringFixed(ShareScale),
+			alloc.Shares.StringFixed(portfolio.ShareScale),
 			p.ID,
 			alloc.Stock.ID,
 		); err != nil {
@@ -204,7 +205,7 @@ func (r *PostgresRepo) SaveRebalanceState(ctx context.Context, p *Portfolio, log
 }
 
 // ListActivityLogs returns the most recent activity log entries for a portfolio.
-func (r *PostgresRepo) ListActivityLogs(ctx context.Context, portfolioID int64, limit int) ([]ActivityLog, error) {
+func (r *PortfolioRepo) ListActivityLogs(ctx context.Context, portfolioID int64, limit int) ([]portfolio.ActivityLog, error) {
 	if limit <= 0 {
 		limit = 20
 	}
@@ -221,9 +222,9 @@ func (r *PostgresRepo) ListActivityLogs(ctx context.Context, portfolioID int64, 
 	}
 	defer rows.Close()
 
-	var logs []ActivityLog
+	var logs []portfolio.ActivityLog
 	for rows.Next() {
-		var entry ActivityLog
+		var entry portfolio.ActivityLog
 		if err := rows.Scan(&entry.ID, &entry.PortfolioID, &entry.ActionType, &entry.Summary, &entry.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan activity log: %w", err)
 		}
@@ -236,7 +237,7 @@ func (r *PostgresRepo) ListActivityLogs(ctx context.Context, portfolioID int64, 
 }
 
 // AddActivityLog inserts a single activity log entry.
-func (r *PostgresRepo) AddActivityLog(ctx context.Context, logEntry ActivityLog) error {
+func (r *PortfolioRepo) AddActivityLog(ctx context.Context, logEntry portfolio.ActivityLog) error {
 	const query = `
 		INSERT INTO activity_logs (portfolio_id, action_type, summary)
 		VALUES ($1, $2, $3)`
