@@ -10,7 +10,7 @@ Orden secuencial de implementación, pruebas y validación del proyecto. Cada ta
   *Esquema SQL de las 5 tablas, seed inicial (`40% META`, `60% AAPL`), repositorio `pgx` y casos de uso en `application/`.*
 - [x] **03 — API REST con Gin** → [03-gin-http-api.md](03-gin-http-api.md)
   *Servidor HTTP en `gin-gonic/gin`, 5 endpoints del contrato + `/health`, DTOs decimales, CORS y tests con `httptest`.*
-- [ ] **04 — Dashboard Frontend en React + Tremor** → [04-react-tremor-dashboard.md](04-react-tremor-dashboard.md)
+- [x] **04 — Dashboard Frontend en React + Tremor** → [04-react-tremor-dashboard.md](04-react-tremor-dashboard.md)
   *SPA en Vite + React + TypeScript + Tremor + Biome, pantalla única interactiva y tests críticos en `vitest`.*
 - [ ] **05 — Ambiente Local con Docker Compose** → [05-docker-compose-environment.md](05-docker-compose-environment.md)
   *Dockerfiles de `api` y `web`, `docker-compose.yml` con PostgreSQL + healthcheck y verificación end-to-end.*

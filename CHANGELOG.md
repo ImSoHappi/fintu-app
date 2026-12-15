@@ -4,6 +4,18 @@ Registro de cambios de **Fintu** siguiendo [Keep a Changelog](https://keepachang
 
 ---
 
+## [0.5.0] - 2026-12-15 — [TASK-04]
+
+### Added
+- Frontend en `web/` con React, TypeScript, Vite, Tailwind CSS y Tremor en una sola pantalla.
+- Configuración inicial de asignaciones objetivo (`AllocationSetup`), KPIs, gráfico comparativo, simulación de precios (`-5%`, `+5%`, `+15%`), Rebalanceo Completo, Rebalanceo Smart y actividad reciente.
+- Configuración de Biome (`web/biome.json`) y tests críticos con Vitest (`cycles.test.ts`, `App.test.tsx`).
+
+## [0.4.1] - 2026-12-15 — [REFACTOR]
+
+### Changed
+- Eliminados los DTOs de respuesta y funciones mapper en `api/internal/http/dto.go`; la API serializa directamente los modelos de dominio y servicio.
+
 ## [0.4.0] - 2026-12-15 — [TASK-03]
 
 ### Added
